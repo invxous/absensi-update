@@ -233,7 +233,7 @@
     .time-late { color: var(--mbg-red); font-weight: 700; font-variant-numeric: tabular-nums; }
 
     .bukti-box { margin: 14px 0; padding: 14px; border: 1.5px dashed var(--mbg-gold); border-radius: var(--radius-md); background: #fff; text-align: center; }
-    .bukti-box img.preview-lg { width: 180px; height: 180px; object-fit: cover; border-radius: 10px; border: 1px solid var(--mbg-border); }
+    .bukti-box img.preview-lg { width: 180px; height: 180px; object-fit: cover; border-radius: 10px; border: 1px solid var(--mbg-border); cursor: pointer; }
     .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--mbg-border); cursor: pointer; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 30, 73, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
@@ -308,7 +308,7 @@
             <p class="login-unit-subtitle">SPPG Pandeglang Majasari Saruni 2</p>
             <div class="login-form-body">
               <label for="loginEmail">E-mail Terdaftar</label>
-              <input type="email" id="loginEmail" placeholder="Contoh@gmail.com" autocomplete="email" oninput="updateLoginLockUI()">
+              <input type="email" id="loginEmail" placeholder="Contoh@gmail.com" autocomplete="email" oninput="updateLoginLockUI()" onkeydown="if(event.key==='Enter'){event.preventDefault();loginDenganEmail();}">
               <div id="loginLockAlert" class="lock-alert hidden" role="alert">
                 <div class="lock-title" id="loginLockTitle">Akses Login Ditolak</div>
                 <div id="loginLockDetail">Jadwal masuk belum dibuka.</div>
@@ -329,7 +329,7 @@
             <label for="adminIdInput">User ID</label>
             <input type="text" id="adminIdInput" autocomplete="username">
             <label for="adminPinInput">PIN</label>
-            <input type="password" id="adminPinInput" inputmode="numeric" autocomplete="current-password">
+            <input type="password" id="adminPinInput" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitLoginAdmin();}">
             <button class="btn-dark" type="button" onclick="submitLoginAdmin()">Masuk</button>
           </div>
         </div>
@@ -948,7 +948,6 @@
     return slots.length + DEFAULT_12_COLUMN_ORDER.length + (DEFAULT_DIVISION_ORDER[norm] ?? 99);
   };
 
-  const getDivisionRank = code => DEFAULT_DIVISION_ORDER[code] ?? (100 + Math.max(0, Object.keys(DIVISION_SCHEDULES).indexOf(code)));
   const getDivisionShortName = code => DIVISION_SCHEDULES[code]?.name || code;
   const getFallbackDivisionCode = excludedCode => Object.keys(DIVISION_SCHEDULES).find(k => k !== excludedCode) || Object.keys(DEFAULT_DIVISION_SCHEDULES)[0] || 'KETUA';
 
@@ -1323,7 +1322,7 @@
     if (inRange(openMin, onTimeEndMin)) mode = 'ON_TIME';
     else if (inRange(lateStartMin, lateEndMin)) mode = 'LATE';
     let remainingSec = openMin * 60 - nowSec;
-    if (remainingSec <= 0) remainingSec += 86400;
+    if (remainingSec < 0) remainingSec += 86400;
     return { mode, remainingSec, openTimeStr: toHHMM(openMin), onTimeEndStr: toHHMM(onTimeEndMin), lateEndStr: toHHMM(lateEndMin) };
   }
 
@@ -1576,7 +1575,9 @@
   }
 
   function renderDaftarHadirDashboard(users) {
-    const hadir = users.filter(u => Boolean(u.masuk)).sort((a, b) => getDivisionRank(detectDivision(a)) - getDivisionRank(detectDivision(b)) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
+    const hadir = users
+      .filter(u => Boolean(u.masuk))
+      .sort((a, b) => getAdminDivisionRank(detectDivision(a)) - getAdminDivisionRank(detectDivision(b)) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
     $('dashHadirBody').innerHTML = hadir.length
       ? hadir.map((u, idx) => `<tr><td>${idx + 1}</td><td>${escapeHtml(u.nama)}</td><td>${escapeHtml(getDivisionShortName(detectDivision(u)))}</td></tr>`).join('')
       : `<tr><td colspan="3" style="padding:12px;color:var(--mbg-muted);">Belum ada relawan yang hadir hari ini.</td></tr>`;
@@ -1766,8 +1767,8 @@
         : `<span class="badge ${st.badge}">${escapeHtml(u.status)}</span>`;
 
       const actionCell = isEditing
-        ? `<div class="action-btns"><button class="btn-outline btn-sm" type="button" onclick="mulaiEditBaris('${u.id}')">Edit</button><button class="btn-excel btn-sm" type="button" onclick="simpanEditBaris('${u.id}')">Simpan</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button><button class="btn-outline btn-sm" type="button" onclick="batalEditBaris()">Batal</button></div>`
-        : `<div class="action-btns"><button class="btn-outline btn-sm" type="button" onclick="mulaiEditBaris('${u.id}')">Edit</button><button class="btn-excel btn-sm" type="button" onclick="mulaiEditBaris('${u.id}')">Simpan</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button></div>`;
+        ? `<div class="action-btns"><button class="btn-excel btn-sm" type="button" onclick="simpanEditBaris('${u.id}')">Simpan</button><button class="btn-outline btn-sm" type="button" onclick="batalEditBaris()">Batal</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button></div>`
+        : `<div class="action-btns"><button class="btn-outline btn-sm" type="button" onclick="mulaiEditBaris('${u.id}')">Edit</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button></div>`;
 
       return `<tr class="${st.row} ${isEditing ? 'row-editing' : ''}">
         <td>${i + 1}</td>
@@ -2032,14 +2033,14 @@
     const blob = buildPDFBlob(buildRows(), { tanggal, jam, total: $('statTotal').textContent, ok: $('statOk').textContent, late: $('statLate').textContent, wait: $('statWait').textContent }, cfg);
     const url = URL.createObjectURL(blob);
     Object.assign(document.createElement('a'), { href: url, download: `rekap_absensi_${cfg.paperKey.toLowerCase()}.pdf` }).click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
     showToast(`PDF (${cfg.paperLabel}) berhasil diunduh.`);
   }
 
   function downloadBlob(content, filename, mime) {
     const url = URL.createObjectURL(new Blob([content], { type: mime }));
     Object.assign(document.createElement('a'), { href: url, download: filename }).click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 </script>
 </body>
