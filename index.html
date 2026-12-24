@@ -653,6 +653,10 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
+  const API_URL = "https://script.google.com/macros/s/GANTI_DENGAN_URL_ANDA/exec";
+  const CLOUD_POLL_INTERVAL_MS = 10000;
+  const CLOUD_PUSH_COOLDOWN_MS = 4000;
+
   const DEFAULT_ADMIN_ID = "Admin";
   const DEFAULT_ADMIN_PIN = "1234";
   const ADMIN_CREDS_KEY = "sppg_admin_creds";
@@ -676,6 +680,11 @@
   };
 
   let pendingExportFormat = 'PDF';
+  let isSyncingCloud = false;
+  let lastCloudPushAt = 0;
+  let cloudPollTimer = null;
+
+  const hasCloudApi = () => Boolean(API_URL && !API_URL.includes("GANTI_DENGAN_URL_ANDA"));
 
   const DEFAULT_DIVISION_SCHEDULES = {
     KETUA:      { name: 'Ketua',             start: '08:00', workHours: 8,  isSecurity: false, isCustom: false },
@@ -808,6 +817,7 @@
     safeStorageSet(ADMIN_ORDER_SLOTS_KEY, JSON.stringify(clean));
     syncOrderSlots12UI(clean);
     if (!skipBroadcast) broadcastSync('order_slots_updated');
+    pushMetaToCloud({ orderSlots: clean });
     return clean;
   }
 
@@ -965,6 +975,93 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
   }
 
+  async function pullFromCloud(showNotice = false) {
+    if (!hasCloudApi() || isSyncingCloud) return;
+    if (Date.now() - lastCloudPushAt < CLOUD_PUSH_COOLDOWN_MS) return;
+    isSyncingCloud = true;
+    try {
+      const res = await fetch(`${API_URL}?action=sync`, { cache: "no-store" });
+      const data = await res.json();
+      if (!data || !data.ok) return;
+
+      let changed = false;
+      if (Array.isArray(data.users)) {
+        const nextUsersJson = JSON.stringify(data.users);
+        if (safeStorageGet(USERS_STORAGE_KEY, '[]') !== nextUsersJson) {
+          safeStorageSet(USERS_STORAGE_KEY, nextUsersJson);
+          changed = true;
+        }
+      }
+      if (Array.isArray(data.deletedDivisions)) {
+        const curDel = JSON.stringify(getDeletedDivisions());
+        const nextDel = JSON.stringify(setDeletedDivisions(data.deletedDivisions));
+        if (curDel !== nextDel) changed = true;
+      }
+      if (data.schedules && typeof data.schedules === "object") {
+        const nextSched = JSON.stringify(buildSchedulesObject(data.schedules, getDeletedDivisions()));
+        if (safeStorageGet(DIVISION_SCHEDULES_KEY, '{}') !== nextSched) {
+          safeStorageSet(DIVISION_SCHEDULES_KEY, nextSched);
+          DIVISION_SCHEDULES = loadDivisionSchedules();
+          changed = true;
+        }
+      }
+      if (Array.isArray(data.orderSlots)) {
+        const nextSlots = JSON.stringify(data.orderSlots.map(normalizeDivisionCode).filter(Boolean));
+        if (safeStorageGet(ADMIN_ORDER_SLOTS_KEY, 'null') !== nextSlots) {
+          safeStorageSet(ADMIN_ORDER_SLOTS_KEY, nextSlots);
+          changed = true;
+        }
+      }
+      if (changed) {
+        applyRealtimeStorageSync(showNotice ? "Data tersinkronisasi dari database." : "");
+      } else if (showNotice) {
+        showToast("Database sudah paling baru.");
+      }
+    } catch (_) {
+    } finally {
+      isSyncingCloud = false;
+    }
+  }
+
+  async function pushUsersToCloud(users) {
+    if (!hasCloudApi()) return;
+    lastCloudPushAt = Date.now();
+    try {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "save_users", users })
+      });
+      const data = await res.json().catch(() => null);
+      if (data && data.ok === false) showToast("Gagal simpan ke cloud: " + (data.error || "error"));
+    } catch (_) {
+      showToast("Koneksi cloud terganggu; tersimpan lokal sementara.");
+    }
+  }
+
+  async function pushMetaToCloud(payload) {
+    if (!hasCloudApi()) return;
+    lastCloudPushAt = Date.now();
+    try {
+      await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "save_meta", ...payload })
+      });
+    } catch (_) {}
+  }
+
+  function startCloudPolling() {
+    if (cloudPollTimer) clearInterval(cloudPollTimer);
+    pullFromCloud(false);
+    cloudPollTimer = setInterval(() => {
+      if (document.visibilityState === 'visible') pullFromCloud(false);
+    }, CLOUD_POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') pullFromCloud(false);
+    });
+  }
+
   function syncDivisionSelectOptions() {
     const dl = $('regShiftList');
     if (!dl) return;
@@ -1113,6 +1210,7 @@
     updateLoginLockUI();
     updateUserDashLockUI();
     broadcastSync('schedules_updated');
+    pushMetaToCloud({ schedules: DIVISION_SCHEDULES, deletedDivisions: deletedList, orderSlots: mergedSlots });
   }
 
   function simpanJadwalDivisi() {
@@ -1450,7 +1548,7 @@
     syncOrderSlots12UI();
     const users = getUsers();
     applySchedulesToUsers(users);
-    if (isAdminAuthenticated && !$('adminDashboard').classList.contains('hidden')) renderAdminTable();
+    if (isAdminAuthenticated && !$('adminDashboard').classList.contains('hidden') && !editingUserId) renderAdminTable();
     if (currentUserId && !$('userDashboard').classList.contains('hidden')) renderUserDashboard();
     if (!$('modalJadwalDivisi').classList.contains('hidden')) bukaModalJadwalDivisi();
     updateLoginLockUI();
@@ -1485,6 +1583,7 @@
       return false;
     }
     if (!opts.skipBroadcast) broadcastSync('users_updated');
+    if (!opts.skipCloud) pushUsersToCloud(users);
     if (!isAdminAuthenticated && currentUserId && !$('userDashboard').classList.contains('hidden')) renderUserDashboard();
     return true;
   }
@@ -1512,9 +1611,10 @@
     showToast(`Akun "${nama}" (${def.name}) tersimpan & otomatis masuk tabel.`);
   }
 
-  function loginDenganEmail() {
+  async function loginDenganEmail() {
     const email = ($('loginEmail')?.value || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Masukkan e-mail yang valid.");
+    await pullFromCloud(false);
     DIVISION_SCHEDULES = loadDivisionSchedules();
     const users = getUsers();
     syncSecurityShifts(users);
@@ -1526,7 +1626,7 @@
     renderUserDashboard();
   }
 
-  function submitLoginAdmin() {
+  async function submitLoginAdmin() {
     const creds = getAdminCreds();
     if ($('adminIdInput').value.trim() !== creds.id || $('adminPinInput').value.trim() !== creds.pin) return showToast("User ID atau PIN Admin salah.");
     isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
@@ -1535,6 +1635,7 @@
     toggleOrderSlotsPanel(false);
     syncOrderSlots12UI();
     renderAdminTable();
+    await pullFromCloud(true);
   }
 
   function logout() {
@@ -2042,6 +2143,8 @@
     Object.assign(document.createElement('a'), { href: url, download: filename }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
+
+  startCloudPolling();
 </script>
 </body>
 </html>
