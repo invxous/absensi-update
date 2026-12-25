@@ -664,6 +664,7 @@
   const DELETED_DIVISIONS_KEY = "sppg_deleted_divisions";
   const ADMIN_ORDER_SLOTS_KEY = "sppg_admin_order_slots_13_v1";
   const USERS_STORAGE_KEY = "sppg_users";
+  const SESSION_KEY = "sppg_active_session_v1";
   const SYNC_CHANNEL_NAME = "sppg_realtime_sync";
 
   const EARLY_MINUTES = 15;
@@ -719,6 +720,22 @@
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const setContainerMode = isAuth => $('appContainer')?.classList.toggle('auth-mode', isAuth);
   const toggleModal = (id, show) => $(id)?.classList.toggle('hidden', !show);
+
+  function saveSession(role, userId = null) {
+    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role, userId })); } catch {}
+  }
+
+  function getSession() {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
+      if (!raw || !raw.role) return null;
+      return raw;
+    } catch { return null; }
+  }
+
+  function clearSession() {
+    try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+  }
 
   function normalizePhotoUrl(url) {
     const s = String(url || '').trim();
@@ -997,7 +1014,7 @@
       if (!data || !data.ok) return;
 
       let changed = false;
-      if (Array.isArray(data.users)) {
+      if (Array.isArray(data.users) && (data.users.length > 0 || !safeStorageGet(USERS_STORAGE_KEY))) {
         const nextUsersJson = JSON.stringify(data.users);
         if (safeStorageGet(USERS_STORAGE_KEY, '[]') !== nextUsersJson) {
           safeStorageSet(USERS_STORAGE_KEY, nextUsersJson);
@@ -1639,6 +1656,7 @@
     const block = getEntryBlockState(user, users);
     if (block.blocked) { updateLoginLockUI(); return showToast(`Login ditolak. Timer mundur ${toHMS(block.remainingSec)} (buka ${block.openTimeStr} WIB).`); }
     isAdminAuthenticated = false; currentUserId = user.id;
+    saveSession("user", user.id);
     renderUserDashboard();
   }
 
@@ -1646,6 +1664,7 @@
     const creds = getAdminCreds();
     if ($('adminIdInput').value.trim() !== creds.id || $('adminPinInput').value.trim() !== creds.pin) return showToast("User ID atau PIN Admin salah.");
     isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
+    saveSession("admin");
     closeAdminNavMenu(); setContainerMode(false);
     $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
     toggleOrderSlotsPanel(false);
@@ -1655,6 +1674,7 @@
   }
 
   function logout() {
+    clearSession();
     currentUserId = null; isAdminAuthenticated = false; editingUserId = null;
     closeAdminNavMenu(); tutupModalAbsenMasuk();
     toggleOrderSlotsPanel(false);
@@ -2162,6 +2182,42 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  async function restoreSessionOnLoad() {
+    const sess = getSession();
+    if (!sess) return;
+
+    if (sess.role === "admin") {
+      isAdminAuthenticated = true;
+      currentUserId = null;
+      editingUserId = null;
+      closeAdminNavMenu();
+      setContainerMode(false);
+      $('authSection').classList.add('hidden');
+      $('userDashboard').classList.add('hidden');
+      $('adminDashboard').classList.remove('hidden');
+      toggleOrderSlotsPanel(false);
+      syncOrderSlots12UI();
+      renderAdminTable();
+      await pullFromCloud(false);
+      return;
+    }
+
+    if (sess.role === "user" && sess.userId) {
+      await pullFromCloud(false);
+      DIVISION_SCHEDULES = loadDivisionSchedules();
+      const users = getUsers();
+      const user = users.find(u => u.id === sess.userId);
+      if (user) {
+        isAdminAuthenticated = false;
+        currentUserId = user.id;
+        renderUserDashboard();
+      } else {
+        clearSession();
+      }
+    }
+  }
+
+  restoreSessionOnLoad();
   startCloudPolling();
 </script>
 </body>
