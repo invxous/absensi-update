@@ -485,7 +485,7 @@
       </div>
 
       <div class="table-action-bar">
-        <div class="table-meta-hint">Tips: Klik <strong>Edit</strong> pada baris relawan untuk mengubah jam masuk per orang (override) atau divisi.</div>
+        <div class="table-meta-hint">Tips: Klik <strong>Edit</strong> untuk ubah cepat di tabel, atau <strong>Penuh</strong> untuk ubah seluruh data, jadwal &amp; foto bukti.</div>
         <button class="btn-reset-timer" type="button" onclick="resetAbsenHarian()" title="Reset absensi harian">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
             <circle cx="12" cy="13" r="8" stroke="currentColor" stroke-width="2"/>
@@ -644,6 +644,74 @@
   </div>
 </div>
 
+<div id="modalEditRelawan" class="modal-backdrop hidden">
+  <div class="modal-card modal-wide" style="text-align:left;">
+    <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Edit Penuh Data &amp; Jadwal Relawan</h3>
+    <p class="note" style="margin:0 0 12px;">Perubahan langsung tersimpan ke penyimpanan lokal &amp; tersinkronisasi ke Google Sheets.</p>
+    <input type="hidden" id="editFullId">
+
+    <div class="two-col-inputs">
+      <div><label for="editFullNama">Nama Lengkap</label><input type="text" id="editFullNama"></div>
+      <div><label for="editFullEmail">E-mail Terdaftar</label><input type="email" id="editFullEmail"></div>
+    </div>
+
+    <div class="two-col-inputs">
+      <div><label for="editFullDiv">Divisi</label><select id="editFullDiv" onchange="toggleFullEditSec()"></select></div>
+      <div id="editFullSecWrap" class="hidden">
+        <label for="editFullSec">Shift Keamanan</label>
+        <select id="editFullSec">
+          <option value="PAGI">Shift Pagi</option>
+          <option value="MALAM">Shift Malam</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="editFullCustom" onchange="toggleFullEditCustom()">
+      <label for="editFullCustom">Gunakan Jam Masuk &amp; Durasi Kustom (mengesampingkan jadwal divisi)</label>
+    </div>
+    <div id="editFullCustomWrap" class="two-col-inputs hidden">
+      <div><label for="editFullStart">Jam Masuk Kustom (WIB)</label><input type="time" id="editFullStart"></div>
+      <div><label for="editFullHours">Durasi Kerja (Jam)</label><input type="number" id="editFullHours" min="1" max="24"></div>
+    </div>
+
+    <div class="two-col-inputs">
+      <div><label for="editFullMasuk">Jam Masuk (HH:MM:SS / kosong)</label><input type="text" id="editFullMasuk" placeholder="00:00:00"></div>
+      <div><label for="editFullPulang">Jam Pulang (HH:MM:SS / kosong)</label><input type="text" id="editFullPulang" placeholder="00:00:00"></div>
+    </div>
+
+    <div class="two-col-inputs">
+      <div>
+        <label for="editFullStatus">Status Kehadiran</label>
+        <select id="editFullStatus">
+          <option value="AUTO">Otomatis (sesuai jam masuk)</option>
+          <option value="Tepat Waktu">Tepat Waktu</option>
+          <option value="Terlambat">Terlambat</option>
+          <option value="Belum Hadir">Belum Hadir</option>
+        </select>
+      </div>
+      <div><label for="editFullCatatan">Catatan Admin</label><input type="text" id="editFullCatatan" placeholder="Catatan opsional"></div>
+    </div>
+
+    <div class="two-col-inputs">
+      <div><label for="editFullArea">Area Lokasi Masuk</label><input type="text" id="editFullArea" placeholder="Contoh: Majasari, Pandeglang"></div>
+      <div><label for="editFullCoord">Koordinat GPS</label><input type="text" id="editFullCoord" placeholder="-6.xxxx, 106.xxxx"></div>
+    </div>
+
+    <div class="bukti-box" style="margin-top:8px;">
+      <div style="font-weight:700; font-size:var(--fs-sm); margin-bottom:6px; color:var(--mbg-navy);">Foto Bukti Masuk</div>
+      <img id="editFullFotoPreview" class="preview-lg hidden" alt="Preview Foto" referrerpolicy="no-referrer" style="width:120px;height:120px;margin-bottom:8px;">
+      <input type="file" id="editFullFotoFile" accept="image/*" style="margin-bottom:6px;" onchange="previewFullEditFoto(this)">
+      <button class="btn-outline btn-sm" type="button" onclick="hapusFotoFullEdit()">Hapus Foto Bukti</button>
+    </div>
+
+    <div class="stack-gap">
+      <button class="btn-primary" type="button" onclick="simpanEditPenuhRelawan()">Simpan Perubahan Penuh</button>
+      <button class="btn-red" type="button" onclick="toggleModal('modalEditRelawan', false)">Batal</button>
+    </div>
+  </div>
+</div>
+
 <div id="modalAbsenMasuk" class="modal-backdrop hidden">
   <div class="modal-card">
     <h3 style="margin:0 0 10px; color:var(--mbg-navy);">Verifikasi Foto &amp; Lokasi Masuk</h3>
@@ -704,6 +772,7 @@
   let isSyncingCloud = false;
   let lastCloudPushAt = 0;
   let cloudPollTimer = null;
+  let pendingFullFotoData = undefined;
 
   const hasCloudApi = () => Boolean(API_URL && !API_URL.includes("GANTI_DENGAN_URL_ANDA"));
 
@@ -1494,6 +1563,162 @@
     showToast(`Data & jam masuk "${nama}" tersimpan.`);
   }
 
+  function bukaModalEditPenuh(id) {
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengedit data relawan.");
+    const users = getUsers();
+    const u = users.find(x => x.id === id);
+    if (!u) return showToast("Data relawan tidak ditemukan.");
+
+    const divCode = detectDivision(u);
+    const sched = getSchedule(u);
+    const secDef = DIVISION_SCHEDULES.KEAMANAN || DEFAULT_DIVISION_SCHEDULES.KEAMANAN;
+
+    $('editFullId').value = u.id;
+    $('editFullNama').value = u.nama || '';
+    $('editFullEmail').value = u.email || '';
+
+    const selDiv = $('editFullDiv');
+    selDiv.innerHTML = Object.entries(DIVISION_SCHEDULES)
+      .map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(v.label)}</option>`)
+      .join('');
+
+    const selSec = $('editFullSec');
+    selSec.options[0].textContent = `Shift Pagi (${secDef.start} WIB)`;
+    selSec.options[1].textContent = `Shift Malam (${secDef.nightStart || '20:00'} WIB)`;
+    selSec.value = sched.code === 'MALAM' ? 'MALAM' : 'PAGI';
+    toggleFullEditSec();
+
+    const useCustom = Boolean(u.customSchedule);
+    $('editFullCustom').checked = useCustom;
+    $('editFullStart').value = normalizeTimeHHMM(u.shiftStart) || '08:00';
+    $('editFullHours').value = Number(u.workHours) || 8;
+    toggleFullEditCustom();
+
+    $('editFullMasuk').value = u.masuk || '';
+    $('editFullPulang').value = u.pulang || '';
+    $('editFullStatus').value = u.statusManual ? (u.status || 'AUTO') : 'AUTO';
+    $('editFullCatatan').value = u.catatan || '';
+    $('editFullArea').value = u.areaLokasiMasuk || '';
+    $('editFullCoord').value = u.lokasiMasuk || '';
+
+    pendingFullFotoData = undefined;
+    $('editFullFotoFile').value = '';
+    const fotoUrl = normalizePhotoUrl(u.fotoMasuk);
+    const imgEl = $('editFullFotoPreview');
+    if (fotoUrl) { imgEl.src = fotoUrl; imgEl.classList.remove('hidden'); }
+    else { imgEl.src = ''; imgEl.classList.add('hidden'); }
+
+    toggleModal('modalEditRelawan', true);
+    setTimeout(() => $('editFullNama')?.focus(), 100);
+  }
+
+  function toggleFullEditSec() {
+    const code = $('editFullDiv')?.value;
+    $('editFullSecWrap')?.classList.toggle('hidden', !DIVISION_SCHEDULES[code]?.isSecurity);
+  }
+
+  function toggleFullEditCustom() {
+    $('editFullCustomWrap')?.classList.toggle('hidden', !Boolean($('editFullCustom')?.checked));
+  }
+
+  function previewFullEditFoto(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 320; canvas.height = 240;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, 320, 240);
+        const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
+        pendingFullFotoData = dataUrl;
+        const prev = $('editFullFotoPreview');
+        prev.src = dataUrl;
+        prev.classList.remove('hidden');
+      };
+      img.src = ev.target.result;
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function hapusFotoFullEdit() {
+    pendingFullFotoData = null;
+    $('editFullFotoFile').value = '';
+    const prev = $('editFullFotoPreview');
+    prev.src = '';
+    prev.classList.add('hidden');
+  }
+
+  function simpanEditPenuhRelawan() {
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan perubahan.");
+    const id = $('editFullId').value;
+    const nama = $('editFullNama').value.trim();
+    const email = $('editFullEmail').value.trim().toLowerCase();
+    const code = $('editFullDiv').value || getFallbackDivisionCode(null);
+    const def = DIVISION_SCHEDULES[code] || DIVISION_SCHEDULES[getFallbackDivisionCode(null)] || DEFAULT_DIVISION_SCHEDULES.KETUA;
+    if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Lengkapi nama dan e-mail valid.");
+
+    const normTime = v => {
+      const s = String(v || '').trim();
+      if (!s || s === '00:00:00' || s === '-') return null;
+      if (/^\d{1,2}:\d{2}$/.test(s)) return `${s.padStart(5, '0')}:00`;
+      if (/^\d{1,2}:\d{2}:\d{2}$/.test(s)) return s.padStart(8, '0');
+      return 'INVALID';
+    };
+    const masuk = normTime($('editFullMasuk').value);
+    const pulang = normTime($('editFullPulang').value);
+    if (masuk === 'INVALID' || pulang === 'INVALID') return showToast("Format jam masuk/pulang harus HH:MM atau HH:MM:SS.");
+
+    const useCustom = Boolean($('editFullCustom').checked);
+    const customStart = normalizeTimeHHMM($('editFullStart').value);
+    const customHours = Number($('editFullHours').value);
+    if (useCustom && !customStart) return showToast("Format jam masuk kustom tidak valid.");
+    if (useCustom && (!Number.isFinite(customHours) || customHours < 1 || customHours > 24)) return showToast("Durasi kerja kustom harus 1–24 jam.");
+
+    const users = getUsers();
+    if (users.some(u => u.id !== id && String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah digunakan relawan lain.");
+    const idx = users.findIndex(u => u.id === id);
+    if (idx === -1) return showToast("Data relawan tidak ditemukan.");
+
+    const isSec = Boolean(def.isSecurity);
+    const secShift = isSec ? ($('editFullSec').value === 'MALAM' ? 'MALAM' : 'PAGI') : null;
+    const divStart = isSec ? (secShift === 'MALAM' ? (def.nightStart || '20:00') : def.start) : def.start;
+    const start = useCustom ? customStart : divStart;
+    const hrs = useCustom ? customHours : def.workHours;
+    const label = useCustom
+      ? `${def.name} (Jam Kustom ${start} WIB - ${hrs} Jam)`
+      : (isSec ? `${def.name} - Shift ${secShift === 'MALAM' ? 'Malam' : 'Pagi'} (${start} WIB - ${hrs} Jam)` : def.label);
+
+    const statusInput = $('editFullStatus').value;
+    const statusManual = statusInput !== 'AUTO';
+    const computedStatus = statusManual ? statusInput : (masuk ? hitungStatusMasuk(masuk, start) : 'Belum Hadir');
+
+    const nextFoto = pendingFullFotoData !== undefined ? pendingFullFotoData : users[idx].fotoMasuk;
+
+    users[idx] = {
+      ...users[idx],
+      nama, email,
+      divisionCode: code, divisi: def.name,
+      securityShift: secShift,
+      customSchedule: useCustom, shiftStart: start, workHours: hrs, shiftLabel: label,
+      masuk, pulang,
+      areaLokasiMasuk: $('editFullArea').value.trim() || null,
+      lokasiMasuk: $('editFullCoord').value.trim() || null,
+      catatan: $('editFullCatatan').value.trim(),
+      fotoMasuk: nextFoto,
+      status: computedStatus,
+      statusManual
+    };
+
+    if (!saveUsers(users)) return;
+    pendingFullFotoData = undefined;
+    toggleModal('modalEditRelawan', false);
+    renderAdminTable();
+    showToast(`Perubahan penuh untuk "${nama}" tersimpan & disinkronkan.`);
+  }
+
   function setAuthPage(page) {
     authPage = page === 1 ? 1 : 0;
     const track = $('authTrack');
@@ -1721,7 +1946,9 @@
     syncSecuritySelectLabels();
     syncOrderSlots12UI();
     const users = getUsers();
-    applySchedulesToUsers(users);
+    if (applySchedulesToUsers(users)) {
+      safeStorageSet(USERS_STORAGE_KEY, JSON.stringify(users));
+    }
     if (isAdminAuthenticated && !$('adminDashboard').classList.contains('hidden') && !editingUserId) renderAdminTable();
     if (currentUserId && !$('userDashboard').classList.contains('hidden')) renderUserDashboard();
     if (!$('modalJadwalDivisi').classList.contains('hidden')) bukaModalJadwalDivisi();
@@ -1819,7 +2046,7 @@
     currentUserId = null; isAdminAuthenticated = false; editingUserId = null;
     closeAdminNavMenu(); tutupModalAbsenMasuk();
     toggleOrderSlotsPanel(false);
-    ['modalDaftarAkun', 'modalLightbox', 'modalPengaturanAdmin', 'modalJadwalDivisi', 'modalDivisiBaru', 'modalExportOptions'].forEach(id => toggleModal(id, false));
+    ['modalDaftarAkun', 'modalEditRelawan', 'modalLightbox', 'modalPengaturanAdmin', 'modalJadwalDivisi', 'modalDivisiBaru', 'modalExportOptions'].forEach(id => toggleModal(id, false));
     setAuthPage(0); setContainerMode(true);
     $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.add('hidden'); $('authSection').classList.remove('hidden');
     $('loginEmail').value = ''; $('adminIdInput').value = ''; $('adminPinInput').value = '';
@@ -2058,7 +2285,7 @@
 
       const actionCell = isEditing
         ? `<div class="action-btns"><button class="btn-excel btn-sm" type="button" onclick="simpanEditBaris('${u.id}')">Simpan</button><button class="btn-outline btn-sm" type="button" onclick="batalEditBaris()">Batal</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button></div>`
-        : `<div class="action-btns"><button class="btn-outline btn-sm" type="button" onclick="mulaiEditBaris('${u.id}')">Edit</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button></div>`;
+        : `<div class="action-btns"><button class="btn-outline btn-sm" type="button" onclick="mulaiEditBaris('${u.id}')">Edit</button><button class="btn-blue btn-sm" type="button" onclick="bukaModalEditPenuh('${u.id}')">Penuh</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button></div>`;
 
       return `<tr class="${st.row} ${isEditing ? 'row-editing' : ''}">
         <td>${i + 1}</td>
