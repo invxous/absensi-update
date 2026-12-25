@@ -368,7 +368,7 @@
 
     <div id="dashBuktiMasuk" class="bukti-box hidden">
       <div style="font-weight:700; font-size:var(--fs-sm); margin-bottom:8px; color:var(--mbg-navy);">Bukti Absen Masuk Anda</div>
-      <img id="dashFotoMasuk" class="preview-lg" alt="Foto Absen Masuk" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
+      <img id="dashFotoMasuk" class="preview-lg" alt="Foto Absen Masuk" referrerpolicy="no-referrer" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
       <div id="dashLokasiMasuk" style="font-size:var(--fs-xs); margin-top:8px;"></div>
     </div>
 
@@ -645,7 +645,7 @@
 
 <div id="modalLightbox" class="modal-backdrop hidden" onclick="toggleModal('modalLightbox', false)">
   <div class="modal-card" onclick="event.stopPropagation()">
-    <img id="lightboxImg" src="" alt="Preview Foto" style="width:100%; border-radius:10px; margin-bottom:12px;">
+    <img id="lightboxImg" src="" alt="Preview Foto" referrerpolicy="no-referrer" style="width:100%; border-radius:10px; margin-bottom:12px;">
     <button class="btn-dark" type="button" onclick="toggleModal('modalLightbox', false)">Tutup</button>
   </div>
 </div>
@@ -719,6 +719,18 @@
   const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
   const setContainerMode = isAuth => $('appContainer')?.classList.toggle('auth-mode', isAuth);
   const toggleModal = (id, show) => $(id)?.classList.toggle('hidden', !show);
+
+  function normalizePhotoUrl(url) {
+    const s = String(url || '').trim();
+    if (!s) return '';
+    if (s.startsWith('data:image/')) return s;
+    const mId =
+      s.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
+      s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
+      s.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    if (mId && mId[1]) return `https://drive.google.com/thumbnail?id=${mId[1]}&sz=w640`;
+    return s;
+  }
 
   function safeStorageGet(key, fallback = null) {
     try { return localStorage.getItem(key); } catch { return fallback; }
@@ -1379,8 +1391,12 @@
   initFingerSwipe();
 
   const parseSeconds = t => {
-    if (!t || !/^\d{1,2}:\d{2}(?::\d{2})?$/.test(t)) return null;
-    const [h = 0, m = 0, s = 0] = t.split(':').map(Number);
+    if (!t) return null;
+    const match = String(t).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+    if (!match) return null;
+    const h = Number(match[1] || 0);
+    const m = Number(match[2] || 0);
+    const s = Number(match[3] || 0);
     return h * 3600 + m * 60 + s;
   };
   const parseMinutes = t => { const sec = parseSeconds(t); return sec === null ? null : Math.floor(sec / 60); };
@@ -1718,9 +1734,10 @@
     $('btnAbsenMasuk').classList.toggle('hidden', Boolean(user.masuk));
     $('btnAbsenPulang').classList.toggle('hidden', !user.masuk || Boolean(user.pulang));
 
-    $('dashBuktiMasuk').classList.toggle('hidden', !user.fotoMasuk);
-    if (user.fotoMasuk) {
-      $('dashFotoMasuk').src = user.fotoMasuk;
+    const fotoUrl = normalizePhotoUrl(user.fotoMasuk);
+    $('dashBuktiMasuk').classList.toggle('hidden', !fotoUrl);
+    if (fotoUrl) {
+      $('dashFotoMasuk').src = fotoUrl;
       $('dashLokasiMasuk').textContent = `Area: ${user.areaLokasiMasuk ? user.areaLokasiMasuk + ' ' : ''}(${user.lokasiMasuk || '-'})`;
     }
     renderDaftarHadirDashboard(users);
@@ -1854,6 +1871,7 @@
       const secDef = DIVISION_SCHEDULES[divCode] || secDefDefault;
       const areaLabel = u.areaLokasiMasuk || (u.lokasiMasuk ? 'Area tidak terdeteksi' : '-');
       const coordLink = u.lokasiMasuk?.includes(',') ? `<a href="https://maps.google.com/?q=${encodeURIComponent(u.lokasiMasuk)}" target="_blank" rel="noopener">${escapeHtml(u.lokasiMasuk)}</a>` : escapeHtml(u.lokasiMasuk || '-');
+      const fotoUrl = normalizePhotoUrl(u.fotoMasuk);
 
       const divCell = isEditing
         ? `<div class="stack-gap"><select id="editDiv_${u.id}" class="cell-select" onchange="toggleEditSecSelect('${u.id}')">${Object.entries(DIVISION_SCHEDULES).map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(v.label)}</option>`).join('')}</select><select id="editSec_${u.id}" class="cell-select ${DIVISION_SCHEDULES[divCode]?.isSecurity ? '' : 'hidden'}"><option value="PAGI" ${sched.code === 'PAGI' ? 'selected' : ''}>Shift Pagi (${escapeHtml(secDef.start)} WIB)</option><option value="MALAM" ${sched.code === 'MALAM' ? 'selected' : ''}>Shift Malam (${escapeHtml(secDef.nightStart || '20:00')} WIB)</option></select></div>`
@@ -1879,7 +1897,7 @@
         <td class="${st.time}">${isEditing ? `<input id="editMasuk_${u.id}" class="cell-input cell-time" type="text" value="${escapeHtml(u.masuk || '00:00:00')}">` : escapeHtml(u.masuk || '00:00:00')}</td>
         <td>${isEditing ? `<input id="editPulang_${u.id}" class="cell-input cell-time" type="text" value="${escapeHtml(u.pulang || '00:00:00')}">` : escapeHtml(u.pulang || '00:00:00')}</td>
         <td>${escapeHtml((u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00')}</td>
-        <td>${u.fotoMasuk ? `<img src="${u.fotoMasuk}" class="thumb" alt="Foto" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">` : '-'}</td>
+        <td>${fotoUrl ? `<img src="${escapeHtml(fotoUrl)}" class="thumb" alt="Foto" loading="lazy" referrerpolicy="no-referrer" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">` : '-'}</td>
         <td style="text-align:left;">${locCell}</td><td>${statusCell}</td>
         <td><input id="editCatatan_${u.id}" class="note-input" type="text" value="${escapeHtml(u.catatan || '')}" placeholder="Klik Edit untuk mengisi" ${isEditing ? '' : 'disabled'}></td>
         <td>${actionCell}</td>
