@@ -367,7 +367,7 @@
       <div style="margin-top:8px; font-size:var(--fs-sm); font-variant-numeric:tabular-nums;">
         Masuk: <strong id="dashMasuk">00:00:00</strong> &bull; Pulang: <strong id="dashPulang">00:00:00</strong>
       </div>
-      <div id="dashAturanJam" class="rule-note">Rentang Tepat Waktu: - &bull; Target Pulang: 00:00:00 &bull; Durasi: 00:00:00</div>
+      <div id="dashAturanJam" class="rule-note">Rentang Tepat Waktu: - &bull; Durasi: 00:00:00</div>
     </div>
 
     <div id="securityShiftPanel" class="security-shift-box hidden">
@@ -394,9 +394,9 @@
     </div>
 
     <div class="stack-gap">
-      <button id="btnAbsenMasuk" class="btn-blue" type="button" onclick="bukaModalAbsenMasuk()">Absen Masuk (Kamera HP 3:4 &amp; Lokasi)</button>
+      <button id="btnAbsenMasuk" class="btn-blue" type="button" onclick="bukaModalAbsenMasuk()">Absen Masuk</button>
       <button id="btnAbsenPulang" class="btn-orange hidden" type="button" onclick="absenPulangUser()">Absen Pulang Sekarang</button>
-      <button class="btn-red" type="button" onclick="logout()">Keluar (Logout)</button>
+      <button class="btn-red" type="button" onclick="logout()">Keluar</button>
     </div>
 
     <div id="dashHadirBox" class="hadir-list-box">
@@ -713,18 +713,14 @@
 
 <div id="modalAbsenMasuk" class="modal-backdrop hidden">
   <div class="modal-card">
-    <h3 style="margin:0 0 10px; color:var(--mbg-navy);">Verifikasi Foto 3:4 &amp; Lokasi Masuk</h3>
-    <div class="camera-switch">
-      <button id="btnCamFront" class="active" type="button" onclick="setNativeCameraFacing('user')">Kamera Depan</button>
-      <button id="btnCamBack" type="button" onclick="setNativeCameraFacing('environment')">Kamera Belakang</button>
-    </div>
+    <h3 style="margin:0 0 10px; color:var(--mbg-navy);">Verifikasi</h3>
 
     <input type="file" id="nativeCameraInput" accept="image/*" capture="user" class="hidden" onchange="handleNativePhotoCaptured(this)">
 
     <div class="bukti-box" style="margin:8px 0 10px;">
       <img id="nativePhotoPreview" class="preview-lg hidden" alt="Hasil Foto 3:4" style="margin:0 auto 8px;" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
       <div id="nativePhotoHint" style="font-size:var(--fs-xs); color:var(--mbg-muted);">
-        Belum ada foto. Ketuk <strong>Buka Kamera HP</strong> untuk mengambil foto 3:4 (HDR/malam otomatis).
+        Belum ada foto.
       </div>
     </div>
 
@@ -732,7 +728,7 @@
     <div id="gpsStatusBox" class="gps-info">Mengambil lokasi GPS...</div>
 
     <div class="stack-gap">
-      <button id="btnBukaKameraHp" class="btn-outline" type="button" onclick="bukaKameraBawaanHP()">Buka Kamera HP</button>
+      <button id="btnBukaKameraHp" class="btn-outline" type="button" onclick="bukaKameraBawaanHP()">Buka Kamera</button>
       <button id="btnUlangFoto" class="btn-orange hidden" type="button" onclick="aturUlangFotoAbsen()">Atur Ulang</button>
       <button id="btnSimpanAbsenMasuk" class="btn-primary" type="button" disabled onclick="konfirmasiAbsenMasuk()">Simpan Absen Masuk</button>
       <button class="btn-red" type="button" onclick="tutupModalAbsenMasuk()">Batal</button>
@@ -771,7 +767,6 @@
   const LATE_TOLERANCE_MINUTES = 5;
   const LATE_WINDOW_MINUTES = 66;
 
-  // Konfigurasi Foto 3:4 Adaptif + Kompresi Otomatis Halus
   const PHOTO_34_CONFIG = {
     ratioW: 3,
     ratioH: 4,
@@ -1137,7 +1132,6 @@
     toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
   }
 
-  // ==================== MODUL FOTO 3:4 ADAPTIF ====================
   function compute34CropRect(srcW, srcH) {
     const targetRatio = PHOTO_34_CONFIG.ratioW / PHOTO_34_CONFIG.ratioH;
     const srcRatio = srcW / srcH;
@@ -1226,7 +1220,6 @@
     });
   }
 
-  // ==================== KAMERA BAWAAN HP (SEPERTI CONTOH 2) ====================
   function setNativeCameraFacing(facing) {
     currentFacingMode = facing === 'environment' ? 'environment' : 'user';
     safeStorageSet('sppg_cam_facing', currentFacingMode);
@@ -1249,7 +1242,10 @@
     pendingAbsenPhotoData = null;
     const prev = $('nativePhotoPreview');
     if (prev) { prev.src = ''; prev.classList.add('hidden'); }
-    $('nativePhotoHint')?.classList.remove('hidden');
+    if ($('nativePhotoHint')) {
+      $('nativePhotoHint').classList.remove('hidden');
+      $('nativePhotoHint').textContent = 'Belum ada foto.';
+    }
     $('btnUlangFoto')?.classList.add('hidden');
     $('btnBukaKameraHp')?.classList.remove('hidden');
     if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = true;
@@ -1285,7 +1281,6 @@
     });
   }
 
-  // ==================== CLOUD SYNC ====================
   function getPendingMetaQueue() {
     try {
       const q = JSON.parse(safeStorageGet(PENDING_META_KEY, '[]') || '[]');
@@ -2048,7 +2043,6 @@
     return win.mode === 'ON_TIME' ? 'Tepat Waktu' : 'Terlambat';
   }
 
-  const getTargetPulang = (m, h) => { const sec = parseSeconds(m); return sec === null ? '00:00:00' : toHMS((sec + h * 3600) % 86400); };
   const hitungDurasi = (m, p) => { const a = parseSeconds(m), b = parseSeconds(p); return (a === null || b === null) ? '00:00:00' : toHMS((b - a + 86400) % 86400); };
   const peerLabel = peer => getSchedule(peer).code === 'PAGI' ? 'Pagi' : 'Malam';
 
@@ -2276,12 +2270,12 @@
     }
 
     $('dashNama').innerHTML = `<span>${escapeHtml(user.nama)}</span>${VERIFIED_BADGE_SVG}`;
-    $('dashShift').textContent = sched.label;
+    const shiftDisplay = String(sched.label || '').replace(/\s*-\s*\d+\s*Jam\s*\)$/i, '').replace(/\s*\(\d+\s*Jam\)$/i, '');
+    $('dashShift').textContent = shiftDisplay;
     $('dashMasuk').textContent = user.masuk || '00:00:00';
     $('dashPulang').textContent = user.pulang || '00:00:00';
-    const target = user.masuk ? getTargetPulang(user.masuk, sched.workHours) : '00:00:00';
     const durasi = (user.masuk && user.pulang) ? hitungDurasi(user.masuk, user.pulang) : '00:00:00';
-    $('dashAturanJam').textContent = `Rentang Tepat Waktu: ${getRentang(sched.start)} WIB \u2022 Target Pulang (${sched.workHours}j): ${target} \u2022 Durasi: ${durasi}`;
+    $('dashAturanJam').textContent = `Rentang Tepat Waktu: ${getRentang(sched.start)} WIB \u2022 Durasi: ${durasi}`;
 
     const st = getStatusStyle(user.status);
     $('dashStatus').className = `badge ${st.badge}`; $('dashStatus').textContent = user.status;
@@ -2327,7 +2321,7 @@
     if (prev) { prev.src = ''; prev.classList.add('hidden'); }
     if ($('nativePhotoHint')) {
       $('nativePhotoHint').classList.remove('hidden');
-      $('nativePhotoHint').innerHTML = 'Belum ada foto. Ketuk <strong>Buka Kamera HP</strong> untuk mengambil foto 3:4 (HDR/malam otomatis).';
+      $('nativePhotoHint').textContent = 'Belum ada foto.';
     }
     $('btnUlangFoto')?.classList.add('hidden');
     $('btnBukaKameraHp')?.classList.remove('hidden');
