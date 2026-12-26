@@ -81,11 +81,54 @@
       display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 700;
       color: #15803d; background: #dcfce7; border: 1px solid #86efac; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
     }
-    .admin-sync-pill {
-      display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); font-weight: 700;
-      color: var(--mbg-navy-2); background: #eef3f9; border: 1px solid var(--mbg-border); padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+
+    .cloud-status-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 34px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--mbg-border);
+      background: #f1f5f9;
+      color: #64748b;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      flex-shrink: 0;
     }
-    .admin-sync-pill.is-pending { color: #8a5a00; background: var(--mbg-gold-soft); border-color: #e4cf9b; }
+    .cloud-status-icon svg {
+      width: 20px;
+      height: 20px;
+      display: block;
+    }
+    .cloud-status-icon.is-online {
+      color: #15803d;
+      background: #dcfce7;
+      border-color: #86efac;
+    }
+    .cloud-status-icon.is-syncing {
+      color: #a16207;
+      background: #fef9c3;
+      border-color: #fde047;
+      animation: cloudPulse 1.15s ease-in-out infinite;
+    }
+    .cloud-status-icon.is-syncing .cloud-sync-arrow {
+      transform-origin: 12px 13.5px;
+      animation: cloudSpin 0.9s linear infinite;
+    }
+    .cloud-status-icon.is-offline {
+      color: #b91c1c;
+      background: #fee2e2;
+      border-color: #fca5a5;
+    }
+    @keyframes cloudSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes cloudPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.35); }
+      50% { box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.12); }
+    }
+
     .admin-online-dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22); flex-shrink: 0; }
     .menu-toggle {
       width: 42px; height: 36px; padding: 0; flex-shrink: 0; border: 1px solid #cbd5e1; border-radius: 7px;
@@ -478,7 +521,12 @@
         <div class="admin-nav-brand">
           <span class="admin-nav-title">Portal Admin &bull; SPPG</span>
           <span class="admin-online-badge" title="Admin sedang online"><span class="admin-online-dot" aria-hidden="true"></span>Online</span>
-          <span id="cloudSyncPill" class="admin-sync-pill" title="Status sinkronisasi Google Sheets">Cloud: Siap</span>
+          <span id="cloudSyncPill" class="cloud-status-icon is-online" title="Cloud: Siap" aria-label="Status Cloud">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.8 8.6 4.2 4.2 0 0 0 6.5 19Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+              <path class="cloud-sync-arrow" d="M12 10.6a2.9 2.9 0 0 1 2.7 1.9m0 0h-1.8m1.8 0v-1.8M12 16.4a2.9 2.9 0 0 1-2.7-1.9m0 0h1.8m-1.8 0v1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </span>
         </div>
         <button type="button" class="menu-toggle" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="navDropdown">
           <span></span><span></span><span></span>
@@ -893,8 +941,21 @@
   function setCloudPill(text, isPending = false) {
     const pill = $('cloudSyncPill');
     if (!pill) return;
-    pill.textContent = text;
-    pill.classList.toggle('is-pending', Boolean(isPending));
+
+    const label = String(text || 'Cloud: Siap');
+    pill.setAttribute('title', label);
+    pill.setAttribute('aria-label', label);
+
+    pill.classList.remove('is-online', 'is-syncing', 'is-offline');
+
+    const t = label.toLowerCase();
+    if (t.includes('offline') || t.includes('gagal') || t.includes('lokal')) {
+      pill.classList.add('is-offline');
+    } else if (t.includes('sinkron...') || t.includes('menyimpan') || t.includes('antre') || isPending) {
+      pill.classList.add('is-syncing');
+    } else {
+      pill.classList.add('is-online');
+    }
   }
 
   function saveSession(role, userId = null) {
