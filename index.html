@@ -250,10 +250,10 @@
     .bukti-box img.preview-lg { width: 180px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 10px; border: 1px solid var(--mbg-border); cursor: pointer; }
     .thumb { width: 54px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 8px; border: 1px solid var(--mbg-border); cursor: pointer; }
 
-    /* Kotak 1:1 khusus modal Verifikasi absen masuk */
+    /* Kotak 3:4 khusus modal Verifikasi absen masuk */
     .verif-square-box {
       width: 100%;
-      aspect-ratio: 1 / 1;
+      aspect-ratio: 3 / 4;
       margin: 10px 0 12px;
       padding: 14px;
       border: 2px dashed var(--mbg-gold);
@@ -774,8 +774,8 @@
 
     <input type="file" id="nativeCameraInput" accept="image/*" capture="user" class="hidden" onchange="handleNativePhotoCaptured(this)">
 
-    <div class="verif-square-box" aria-label="Kotak Foto 1:1">
-      <img id="nativePhotoPreview" class="preview-sq hidden" alt="Hasil Foto 1:1" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
+    <div class="verif-square-box" aria-label="Kotak Foto 3:4">
+      <img id="nativePhotoPreview" class="preview-sq hidden" alt="Hasil Foto 3:4" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
       <div id="nativePhotoHint" class="verif-placeholder">
         <div class="verif-profile-icon" aria-hidden="true">
           <svg viewBox="0 0 24 24" fill="none">
@@ -801,7 +801,7 @@
 
 <div id="modalLightbox" class="modal-backdrop hidden" onclick="toggleModal('modalLightbox', false)">
   <div class="modal-card" onclick="event.stopPropagation()">
-    <img id="lightboxImg" src="" alt="Preview Foto" referrerpolicy="no-referrer" style="width:100%; aspect-ratio:1/1; object-fit:cover; object-position:center 15%; border-radius:10px; margin-bottom:12px;">
+    <img id="lightboxImg" src="" alt="Preview Foto" referrerpolicy="no-referrer" style="width:100%; aspect-ratio:3/4; object-fit:cover; object-position:center 15%; border-radius:10px; margin-bottom:12px;">
     <button class="btn-dark" type="button" onclick="toggleModal('modalLightbox', false)">Tutup</button>
   </div>
 </div>
@@ -1337,7 +1337,7 @@
       $('btnBukaKameraHp')?.classList.add('hidden');
       setAbsenSaveButtonVisible(true);
       const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
-      showToast(`Foto siap (${shot.width}×${shot.height}, ~${kb} KB).`);
+      showToast(`Foto 3:4 siap (${shot.width}×${shot.height}, ~${kb} KB).`);
     }).catch(err => {
       pendingAbsenPhotoData = null;
       if ($('nativePhotoHint')) {
@@ -2453,7 +2453,7 @@
     saveUsers(users);
     tutupModalAbsenMasuk();
     renderUserDashboard();
-    showToast(`Absen masuk (${users[idx].status}) jam ${jam} • Foto (~${kb} KB).`);
+    showToast(`Absen masuk (${users[idx].status}) jam ${jam} • Foto 3:4 (~${kb} KB).`);
   }
 
   function getSortedAdminUsers(users) {
