@@ -2332,6 +2332,36 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     return [i + 1, u.nama, u.email, sched.label, `${sched.start} (${getRentang(sched.start)})`, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status, u.catatan || ''];
   });
 
+  async function resolvePhotoForExport(rawUrl) {
+    const src = normalizePhotoUrl(rawUrl);
+    if (!src) return '';
+    if (src.startsWith('data:image/jpeg;base64,')) return src;
+
+    try {
+      const res = await fetch(src, { mode: 'cors', cache: 'no-store' });
+      if (!res.ok) return '';
+      const blob = await res.blob();
+      const bitmap = await createImageBitmap(blob);
+      const canvas = document.createElement('canvas');
+      canvas.width = 160;
+      canvas.height = 120;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(bitmap, 0, 0, 160, 120);
+      return canvas.toDataURL('image/jpeg', 0.72);
+    } catch (_) {
+      return '';
+    }
+  }
+
+  async function resolveRowsWithPhotos(rows) {
+    return Promise.all(rows.map(async r => {
+      const copy = [...r];
+      const dataUrl = await resolvePhotoForExport(copy[8]);
+      if (dataUrl) copy[8] = dataUrl;
+      return copy;
+    }));
+  }
+
   function getExportPaperConfig() {
     const paperKey = $('exportPaperSize')?.value || 'A4';
     const orientation = $('exportOrientation')?.value || 'landscape';
@@ -2373,20 +2403,28 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
       `<strong>Nama Terpanjang di Database:</strong> ${maxNameLen} karakter &rarr; Lebar kolom Nama otomatis ditambah <strong>+${extraName.toFixed(1)}%</strong>.`;
   }
 
-  function prosesUnduhExport() {
+  async function prosesUnduhExport() {
     const cfg = getExportPaperConfig();
     toggleModal('modalExportOptions', false);
-    if (pendingExportFormat === 'PDF') exportPDF(cfg);
-    else if (pendingExportFormat === 'XLS') exportExcelXLS(cfg);
-    else exportCSV(cfg);
+    const baseRows = buildRows();
+    if (pendingExportFormat === 'PDF') {
+      showToast("Menyiapkan foto & file PDF...");
+      const resolvedRows = await resolveRowsWithPhotos(baseRows);
+      exportPDF(cfg, resolvedRows);
+    } else if (pendingExportFormat === 'XLS') {
+      showToast("Menyiapkan foto & file Excel...");
+      const resolvedRows = await resolveRowsWithPhotos(baseRows);
+      exportExcelXLS(cfg, resolvedRows);
+    } else {
+      exportCSV(cfg, baseRows);
+    }
   }
 
-  function exportCSV(cfg = getExportPaperConfig()) {
+  function exportCSV(cfg = getExportPaperConfig(), rows = buildRows()) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap CSV.");
     const { tanggal, jam } = getWIBParts();
-    const rows = buildRows();
     const { maxNameLen } = getDynamicColumnWeights(rows);
-    const header = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (Data URI)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
+    const header = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (URL/Data)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().replace(/"/g, '""');
     const metaLines = [
       `"REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`,
@@ -2397,10 +2435,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     showToast(`CSV (${cfg.paperLabel}) berhasil diunduh.`);
   }
 
-  function exportExcelXLS(cfg = getExportPaperConfig()) {
+  function exportExcelXLS(cfg = getExportPaperConfig(), rows = buildRows()) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap Excel.");
     const { tanggal, jam } = getWIBParts();
-    const rows = buildRows();
     const { weights: colPercents, maxNameLen } = getDynamicColumnWeights(rows);
     const excelFontPt = maxNameLen > 34 ? 7.5 : maxNameLen > 24 ? 8.0 : 8.5;
     const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
@@ -2545,10 +2582,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     return new Blob(parts, { type: 'application/pdf' });
   }
 
-  function exportPDF(cfg = getExportPaperConfig()) {
+  function exportPDF(cfg = getExportPaperConfig(), rows = buildRows()) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap PDF.");
     const { tanggal, jam } = getWIBParts();
-    const blob = buildPDFBlob(buildRows(), { tanggal, jam, total: $('statTotal').textContent, ok: $('statOk').textContent, late: $('statLate').textContent, wait: $('statWait').textContent }, cfg);
+    const blob = buildPDFBlob(rows, { tanggal, jam, total: $('statTotal').textContent, ok: $('statOk').textContent, late: $('statLate').textContent, wait: $('statWait').textContent }, cfg);
     const url = URL.createObjectURL(blob);
     Object.assign(document.createElement('a'), { href: url, download: `rekap_absensi_${cfg.paperKey.toLowerCase()}.pdf` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
