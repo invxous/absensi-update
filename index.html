@@ -74,13 +74,9 @@
       border: 1px solid var(--mbg-border); border-top: 3px solid var(--mbg-navy); border-radius: var(--radius-md);
       margin-bottom: 16px; box-shadow: 0 4px 14px rgba(7, 30, 73, 0.05); overflow: hidden;
     }
-    .admin-nav-inner { width: 100%; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-    .admin-nav-brand { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+    .admin-nav-inner { width: 100%; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: nowrap; }
+    .admin-nav-brand { display: inline-flex; align-items: center; gap: 8px; min-width: 0; flex-wrap: nowrap; }
     .admin-nav-title { font-size: var(--fs-base); font-weight: 800; color: var(--mbg-navy); white-space: nowrap; }
-    .admin-online-badge {
-      display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-xs); font-weight: 700;
-      color: #15803d; background: #dcfce7; border: 1px solid #86efac; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
-    }
 
     .cloud-status-icon {
       display: inline-flex;
@@ -129,7 +125,6 @@
       50% { box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.12); }
     }
 
-    .admin-online-dot { width: 7px; height: 7px; border-radius: 50%; background: #16a34a; box-shadow: 0 0 0 2px rgba(22, 163, 74, 0.22); flex-shrink: 0; }
     .menu-toggle {
       width: 42px; height: 36px; padding: 0; flex-shrink: 0; border: 1px solid #cbd5e1; border-radius: 7px;
       background: #ffffff; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 5px; cursor: pointer;
@@ -519,8 +514,7 @@
     <div id="adminNavHeader" class="admin-nav-header">
       <div class="admin-nav-inner">
         <div class="admin-nav-brand">
-          <span class="admin-nav-title">Portal Admin &bull; SPPG</span>
-          <span class="admin-online-badge" title="Admin sedang online"><span class="admin-online-dot" aria-hidden="true"></span>Online</span>
+          <span class="admin-nav-title">Dashboard Admin</span>
           <span id="cloudSyncPill" class="cloud-status-icon is-online" title="Cloud: Siap" aria-label="Status Cloud">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.8 8.6 4.2 4.2 0 0 0 6.5 19Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
