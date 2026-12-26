@@ -250,6 +250,63 @@
     .bukti-box img.preview-lg { width: 180px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 10px; border: 1px solid var(--mbg-border); cursor: pointer; }
     .thumb { width: 54px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 8px; border: 1px solid var(--mbg-border); cursor: pointer; }
 
+    /* Kotak 1:1 khusus modal Verifikasi absen masuk */
+    .verif-square-box {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      margin: 10px 0 12px;
+      padding: 14px;
+      border: 2px dashed var(--mbg-gold);
+      border-radius: var(--radius-md);
+      background: var(--mbg-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      overflow: hidden;
+    }
+    .verif-square-box img.preview-sq {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 15%;
+      border-radius: 10px;
+      border: 1px solid var(--mbg-border);
+      cursor: pointer;
+    }
+    .verif-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      color: var(--mbg-navy);
+      text-align: center;
+      padding: 8px;
+    }
+    .verif-profile-icon {
+      width: 72px;
+      height: 72px;
+      border-radius: 50%;
+      background: #e6eef8;
+      border: 1.5px solid var(--mbg-navy-2);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--mbg-navy);
+    }
+    .verif-profile-icon svg {
+      width: 42px;
+      height: 42px;
+    }
+    .verif-placeholder-text {
+      font-size: var(--fs-base);
+      font-weight: 800;
+      color: var(--mbg-navy);
+      letter-spacing: 0.2px;
+    }
+
     .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 30, 73, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .modal-card { background: #fff; max-width: 440px; width: 100%; padding: 22px; border-radius: var(--radius-lg); border-top: 4px solid var(--mbg-gold); text-align: center; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28); max-height: 92vh; overflow-y: auto; }
     .modal-card.modal-wide { max-width: 680px; }
@@ -717,10 +774,16 @@
 
     <input type="file" id="nativeCameraInput" accept="image/*" capture="user" class="hidden" onchange="handleNativePhotoCaptured(this)">
 
-    <div class="bukti-box" style="margin:8px 0 10px;">
-      <img id="nativePhotoPreview" class="preview-lg hidden" alt="Hasil Foto 3:4" style="margin:0 auto 8px;" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
-      <div id="nativePhotoHint" style="font-size:var(--fs-xs); color:var(--mbg-muted);">
-        Belum ada foto.
+    <div class="verif-square-box" aria-label="Kotak Foto 1:1">
+      <img id="nativePhotoPreview" class="preview-sq hidden" alt="Hasil Foto 1:1" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
+      <div id="nativePhotoHint" class="verif-placeholder">
+        <div class="verif-profile-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="8.2" r="3.6" fill="currentColor"/>
+            <path d="M5 19.2c0-3.2 3.1-5.2 7-5.2s7 2 7 5.2" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div class="verif-placeholder-text">Belum ada Poto</div>
       </div>
     </div>
 
@@ -730,7 +793,7 @@
     <div class="stack-gap">
       <button id="btnBukaKameraHp" class="btn-outline" type="button" onclick="bukaKameraBawaanHP()">Buka Kamera</button>
       <button id="btnUlangFoto" class="btn-orange hidden" type="button" onclick="aturUlangFotoAbsen()">Atur Ulang</button>
-      <button id="btnSimpanAbsenMasuk" class="btn-primary" type="button" disabled onclick="konfirmasiAbsenMasuk()">Simpan Absen Masuk</button>
+      <button id="btnSimpanAbsenMasuk" class="btn-primary hidden" type="button" disabled onclick="konfirmasiAbsenMasuk()">Simpan Absen Masuk</button>
       <button class="btn-red" type="button" onclick="tutupModalAbsenMasuk()">Batal</button>
     </div>
   </div>
@@ -738,7 +801,7 @@
 
 <div id="modalLightbox" class="modal-backdrop hidden" onclick="toggleModal('modalLightbox', false)">
   <div class="modal-card" onclick="event.stopPropagation()">
-    <img id="lightboxImg" src="" alt="Preview Foto" referrerpolicy="no-referrer" style="width:100%; aspect-ratio:3/4; object-fit:cover; object-position:center 15%; border-radius:10px; margin-bottom:12px;">
+    <img id="lightboxImg" src="" alt="Preview Foto" referrerpolicy="no-referrer" style="width:100%; aspect-ratio:1/1; object-fit:cover; object-position:center 15%; border-radius:10px; margin-bottom:12px;">
     <button class="btn-dark" type="button" onclick="toggleModal('modalLightbox', false)">Tutup</button>
   </div>
 </div>
@@ -1238,17 +1301,21 @@
     input.click();
   }
 
+  function setAbsenSaveButtonVisible(hasPhoto) {
+    const btn = $('btnSimpanAbsenMasuk');
+    if (!btn) return;
+    btn.classList.toggle('hidden', !hasPhoto);
+    btn.disabled = !hasPhoto;
+  }
+
   function aturUlangFotoAbsen() {
     pendingAbsenPhotoData = null;
     const prev = $('nativePhotoPreview');
     if (prev) { prev.src = ''; prev.classList.add('hidden'); }
-    if ($('nativePhotoHint')) {
-      $('nativePhotoHint').classList.remove('hidden');
-      $('nativePhotoHint').textContent = 'Belum ada foto.';
-    }
+    $('nativePhotoHint')?.classList.remove('hidden');
     $('btnUlangFoto')?.classList.add('hidden');
     $('btnBukaKameraHp')?.classList.remove('hidden');
-    if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = true;
+    setAbsenSaveButtonVisible(false);
     bukaKameraBawaanHP();
   }
 
@@ -1257,7 +1324,8 @@
     if (!file) return;
     if ($('nativePhotoHint')) {
       $('nativePhotoHint').classList.remove('hidden');
-      $('nativePhotoHint').textContent = 'Mengonversi ke 3:4 & mengompresi...';
+      const txt = $('nativePhotoHint').querySelector('.verif-placeholder-text');
+      if (txt) txt.textContent = 'Memproses Poto...';
     }
 
     convertImageFileTo34Compressed(file).then(shot => {
@@ -1267,16 +1335,17 @@
       $('nativePhotoHint')?.classList.add('hidden');
       $('btnUlangFoto')?.classList.remove('hidden');
       $('btnBukaKameraHp')?.classList.add('hidden');
-      if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = false;
+      setAbsenSaveButtonVisible(true);
       const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
-      showToast(`Foto 3:4 siap (${shot.width}×${shot.height}, ~${kb} KB).`);
+      showToast(`Foto siap (${shot.width}×${shot.height}, ~${kb} KB).`);
     }).catch(err => {
       pendingAbsenPhotoData = null;
       if ($('nativePhotoHint')) {
         $('nativePhotoHint').classList.remove('hidden');
-        $('nativePhotoHint').textContent = 'Gagal memproses foto. Silakan coba lagi.';
+        const txt = $('nativePhotoHint').querySelector('.verif-placeholder-text');
+        if (txt) txt.textContent = 'Belum ada Poto';
       }
-      if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = true;
+      setAbsenSaveButtonVisible(false);
       showToast(err.message || 'Gagal memproses foto.');
     });
   }
@@ -2321,11 +2390,12 @@
     if (prev) { prev.src = ''; prev.classList.add('hidden'); }
     if ($('nativePhotoHint')) {
       $('nativePhotoHint').classList.remove('hidden');
-      $('nativePhotoHint').textContent = 'Belum ada foto.';
+      const txt = $('nativePhotoHint').querySelector('.verif-placeholder-text');
+      if (txt) txt.textContent = 'Belum ada Poto';
     }
     $('btnUlangFoto')?.classList.add('hidden');
     $('btnBukaKameraHp')?.classList.remove('hidden');
-    if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = true;
+    setAbsenSaveButtonVisible(false);
 
     setNativeCameraFacing(currentFacingMode);
     toggleModal('modalAbsenMasuk', true);
@@ -2350,6 +2420,7 @@
 
   function tutupModalAbsenMasuk() {
     pendingAbsenPhotoData = null;
+    setAbsenSaveButtonVisible(false);
     toggleModal('modalAbsenMasuk', false);
   }
 
@@ -2382,7 +2453,7 @@
     saveUsers(users);
     tutupModalAbsenMasuk();
     renderUserDashboard();
-    showToast(`Absen masuk (${users[idx].status}) jam ${jam} • Foto 3:4 (~${kb} KB).`);
+    showToast(`Absen masuk (${users[idx].status}) jam ${jam} • Foto (~${kb} KB).`);
   }
 
   function getSortedAdminUsers(users) {
