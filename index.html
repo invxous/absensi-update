@@ -2917,12 +2917,19 @@
     });
 
     const nameColWidth = Math.min(44, Math.max(24, maxNameLen + 4));
-    const colWidths = [6, nameColWidth, 26, 24, 22, 12, 12, 12, 16, 24, 20, 15, 22];
+    const colWidths = [6, nameColWidth, 26, 24, 22, 12, 12, 12, 17, 24, 20, 15, 22];
     colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
-    const photoWidthPx = 57;   // rasio 3:4
-    const photoHeightPx = 76;  // rasio 3:4
-    const rowHeightPt = 64;    // ~85.3 px -> menyisakan margin atas & bawah rapi
+    const photoColWidthChars = colWidths[8];
+    const photoColWidthPx = photoColWidthChars * 7.5 + 5;
+    const rowHeightPt = 68;
+    const rowHeightPx = rowHeightPt * (96 / 72);
+
+    const photoHeightPx = Math.min(78, Math.floor(rowHeightPx - 10));
+    const photoWidthPx = Math.round((photoHeightPx * 3) / 4);
+
+    const offsetXFrac = Math.max(0.05, Math.min(0.45, ((photoColWidthPx - photoWidthPx) / 2) / photoColWidthPx));
+    const offsetYFrac = Math.max(0.04, Math.min(0.45, ((rowHeightPx - photoHeightPx) / 2) / rowHeightPx));
 
     resolvedRows.forEach((r, idx) => {
       const rowNum = idx + 4;
@@ -2958,7 +2965,7 @@
         const base64Clean = photoData.split(',')[1];
         const imageId = wb.addImage({ base64: base64Clean, extension: 'jpeg' });
         ws.addImage(imageId, {
-          tl: { col: 8.22, row: (rowNum - 1) + 0.08 },
+          tl: { col: 8 + offsetXFrac, row: (rowNum - 1) + offsetYFrac },
           ext: { width: photoWidthPx, height: photoHeightPx },
           editAs: 'oneCell'
         });
@@ -2974,7 +2981,7 @@
       `rekap_absensi_${cfg.paperKey.toLowerCase()}_${stamp}.xlsx`,
       'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     );
-    showToast(`Excel .XLSX (${cfg.paperLabel}) dengan foto 3:4 berhasil diunduh.`);
+    showToast(`Excel .XLSX (${cfg.paperLabel}) dengan foto 3:4 di tengah berhasil diunduh.`);
   }
 
   function exportCSV(cfg = getExportPaperConfig(), rows = buildRows()) {
