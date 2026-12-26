@@ -2917,8 +2917,12 @@
     });
 
     const nameColWidth = Math.min(44, Math.max(24, maxNameLen + 4));
-    const colWidths = [6, nameColWidth, 26, 24, 22, 12, 12, 12, 14, 24, 20, 15, 22];
+    const colWidths = [6, nameColWidth, 26, 24, 22, 12, 12, 12, 16, 24, 20, 15, 22];
     colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+
+    const photoWidthPx = 57;   // rasio 3:4
+    const photoHeightPx = 76;  // rasio 3:4
+    const rowHeightPt = 64;    // ~85.3 px -> menyisakan margin atas & bawah rapi
 
     resolvedRows.forEach((r, idx) => {
       const rowNum = idx + 4;
@@ -2927,7 +2931,7 @@
         '', r[9] || '-', r[10] || '-', r[11] || 'Belum Hadir', r[12] || ''
       ];
       const row = ws.addRow(rowValues);
-      row.height = 68;
+      row.height = rowHeightPt;
       row.alignment = { vertical: 'middle', wrapText: true };
 
       const status = r[11];
@@ -2954,8 +2958,9 @@
         const base64Clean = photoData.split(',')[1];
         const imageId = wb.addImage({ base64: base64Clean, extension: 'jpeg' });
         ws.addImage(imageId, {
-          tl: { col: 8.12, row: rowNum - 0.92 },
-          ext: { width: 54, height: 72 }
+          tl: { col: 8.22, row: (rowNum - 1) + 0.08 },
+          ext: { width: photoWidthPx, height: photoHeightPx },
+          editAs: 'oneCell'
         });
       } else {
         ws.getCell(rowNum, 9).value = '-';
