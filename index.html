@@ -2665,71 +2665,128 @@
     return [i + 1, u.nama, u.email, sched.label, `${sched.start} (${getRentang(sched.start)})`, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status, u.catatan || ''];
   });
 
-  function dataUrlToJpegCanvas(dataUrl) {
+  // === PATCH EXPORT FOTO 3:4 (PDF & EXCEL) ===
+  function canvasToJpegDataUrl(canvas, quality = 0.74) {
+    try {
+      const out = canvas.toDataURL('image/jpeg', quality);
+      return out.startsWith('data:image/jpeg;base64,') ? out : '';
+    } catch {
+      return '';
+    }
+  }
+
+  function loadImageWithCors(src, useCors = true) {
     return new Promise(resolve => {
       const img = new Image();
+      if (useCors) img.crossOrigin = 'anonymous';
+      img.referrerPolicy = 'no-referrer';
+      const timer = setTimeout(() => resolve(null), 6000);
       img.onload = () => {
-        try {
-          const canvas = document.createElement('canvas');
-          canvas.width = 240;
-          canvas.height = 320;
-          const ctx = canvas.getContext('2d');
-          const crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
-          ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
-          resolve(canvas.toDataURL('image/jpeg', 0.74));
-        } catch {
-          resolve(dataUrl.startsWith('data:image/jpeg;base64,') ? dataUrl : '');
-        }
+        clearTimeout(timer);
+        resolve(img);
       };
-      img.onerror = () => resolve('');
-      img.src = dataUrl;
+      img.onerror = () => {
+        clearTimeout(timer);
+        resolve(null);
+      };
+      img.src = src;
     });
+  }
+
+  async function dataUrlToJpegCanvas(dataUrl) {
+    const raw = String(dataUrl || '').trim();
+    if (!raw.startsWith('data:image/')) return '';
+    const img = await loadImageWithCors(raw, false);
+    if (!img) return raw.startsWith('data:image/jpeg;base64,') ? raw : '';
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 240;
+    canvas.height = 320;
+    const ctx = canvas.getContext('2d');
+    const crop = compute34CropRect(img.naturalWidth || img.width || 3, img.naturalHeight || img.height || 4);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
+    return canvasToJpegDataUrl(canvas, 0.74);
   }
 
   async function resolvePhotoForExport(rawUrl) {
     const raw = String(rawUrl || '').trim();
     if (!raw || raw === '-') return '';
 
+    // 1. Foto lokal base64 (PNG / WEBP / JPEG -> normalisasi ke JPEG 3:4)
     if (raw.startsWith('data:image/')) {
       return await dataUrlToJpegCanvas(raw);
     }
 
+    // 2. Foto dari Google Drive via Apps Script (menghindari blokir CORS)
     const driveId = extractDriveIdFromUrl(raw);
     if (driveId && hasCloudApi()) {
       try {
         const res = await fetch(`${API_URL}?action=photo&id=${encodeURIComponent(driveId)}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (data && data.ok && typeof data.dataUrl === 'string' && data.dataUrl.startsWith('data:image/')) {
-          return await dataUrlToJpegCanvas(data.dataUrl);
+        const data = await res.json().catch(() => null);
+        const candidate = data?.dataUrl || data?.base64 || data?.url || '';
+        if (typeof candidate === 'string' && candidate.startsWith('data:image/')) {
+          const jpeg = await dataUrlToJpegCanvas(candidate);
+          if (jpeg) return jpeg;
         }
       } catch (_) {}
     }
 
-    const src = normalizePhotoUrl(raw);
-    try {
-      const res = await fetch(src, { mode: 'cors', cache: 'no-store' });
-      if (!res.ok) return '';
-      const blob = await res.blob();
-      const bitmap = await createImageBitmap(blob);
-      const canvas = document.createElement('canvas');
-      canvas.width = 240;
-      canvas.height = 320;
-      const ctx = canvas.getContext('2d');
-      const crop = compute34CropRect(bitmap.width, bitmap.height);
-      ctx.drawImage(bitmap, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
-      return canvas.toDataURL('image/jpeg', 0.74);
-    } catch (_) {
-      return '';
+    // 3. Fallback fetch blob / Image CORS untuk URL publik
+    const candidates = [
+      normalizePhotoUrl(raw),
+      driveId ? `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveId)}` : '',
+      raw
+    ].filter(Boolean);
+
+    for (const src of [...new Set(candidates)]) {
+      try {
+        const res = await fetch(src, { mode: 'cors', cache: 'no-store' });
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = URL.createObjectURL(blob);
+          const img = await loadImageWithCors(url, false);
+          URL.revokeObjectURL(url);
+          if (img) {
+            const canvas = document.createElement('canvas');
+            canvas.width = 240;
+            canvas.height = 320;
+            const ctx = canvas.getContext('2d');
+            const crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
+            ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
+            const jpeg = canvasToJpegDataUrl(canvas, 0.74);
+            if (jpeg) return jpeg;
+          }
+        }
+      } catch (_) {}
+
+      const img = await loadImageWithCors(src, true);
+      if (img) {
+        const jpeg = await dataUrlToJpegCanvas(img.src);
+        if (jpeg) return jpeg;
+      }
     }
+
+    return '';
   }
 
   async function resolveRowsWithPhotos(rows) {
-    return Promise.all(rows.map(async r => {
+    const out = [];
+    for (const r of rows) {
       const copy = [...r];
       const dataUrl = await resolvePhotoForExport(copy[8]);
-      if (dataUrl) copy[8] = dataUrl;
-      return copy;
-    }));
+      copy[8] = dataUrl || '-';
+      out.push(copy);
+    }
+    return out;
+  }
+
+  function formatExcelPhotoCell(val) {
+    if (typeof val === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(val)) {
+      return `<img src="${val}" width="42" height="56" style="width:31.5pt;height:42pt;object-fit:cover;display:block;margin:0 auto;" alt="Foto 3:4">`;
+    }
+    return escapeHtml(val && val !== '-' ? val : '-');
   }
 
   function getExportPaperConfig() {
@@ -2812,8 +2869,7 @@
     const excelFontPt = maxNameLen > 34 ? 7.5 : maxNameLen > 24 ? 8.0 : 8.5;
     const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (3:4)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const rowsHtml = rows.map((r, idx) => {
-      const validImg = typeof r[8] === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(r[8]);
-      const fotoCell = validImg ? `<img src="${r[8]}" width="36" height="48" alt="Foto" style="display:block;margin:auto;">` : '-';
+      const fotoCell = formatExcelPhotoCell(r[8]);
       const status = r[11];
       const bg = status === 'Tepat Waktu' ? '#e6f4ec' : status === 'Terlambat' ? '#fdecea' : (idx % 2 === 0 ? '#fff' : '#f7f9fc');
       const color = status === 'Tepat Waktu' ? '#1b7a43' : status === 'Terlambat' ? '#c62828' : '#56677d';
