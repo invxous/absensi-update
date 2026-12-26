@@ -247,8 +247,8 @@
     .time-late { color: var(--mbg-red); font-weight: 700; font-variant-numeric: tabular-nums; }
 
     .bukti-box { margin: 14px 0; padding: 14px; border: 1.5px dashed var(--mbg-gold); border-radius: var(--radius-md); background: #fff; text-align: center; }
-    .bukti-box img.preview-lg { width: 180px; height: 180px; object-fit: cover; border-radius: 10px; border: 1px solid var(--mbg-border); cursor: pointer; }
-    .thumb { width: 56px; height: 56px; object-fit: cover; border-radius: 8px; border: 1px solid var(--mbg-border); cursor: pointer; }
+    .bukti-box img.preview-lg { width: 180px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 10px; border: 1px solid var(--mbg-border); cursor: pointer; }
+    .thumb { width: 54px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 8px; border: 1px solid var(--mbg-border); cursor: pointer; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 30, 73, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .modal-card { background: #fff; max-width: 440px; width: 100%; padding: 22px; border-radius: var(--radius-lg); border-top: 4px solid var(--mbg-gold); text-align: center; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28); max-height: 92vh; overflow-y: auto; }
@@ -279,7 +279,7 @@
     .camera-switch button { margin: 0; padding: 8px 10px; font-size: var(--fs-sm); background: #e3eaf2; color: var(--mbg-navy); border: 1.5px solid #c5d1df; }
     .camera-switch button.active { background: var(--mbg-navy); color: var(--mbg-gold-soft); border-color: var(--mbg-gold); }
 
-    video { width: 100%; max-height: 300px; object-fit: cover; border-radius: 10px; background: var(--mbg-navy); }
+    video { width: 100%; max-height: 360px; aspect-ratio: 3 / 4; object-fit: cover; object-position: center 15%; border-radius: 10px; background: var(--mbg-navy); }
     .gps-info { font-size: var(--fs-sm); background: var(--mbg-gold-soft); border: 1px solid #e4cf9b; padding: 9px 12px; border-radius: 8px; margin: 12px 0; color: var(--mbg-navy); text-align: left; }
 
     .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--mbg-border); }
@@ -382,7 +382,7 @@
     </div>
 
     <div id="dashBuktiMasuk" class="bukti-box hidden">
-      <div style="font-weight:700; font-size:var(--fs-sm); margin-bottom:8px; color:var(--mbg-navy);">Bukti Absen Masuk Anda</div>
+      <div style="font-weight:700; font-size:var(--fs-sm); margin-bottom:8px; color:var(--mbg-navy);">Bukti Absen Masuk Anda (3:4)</div>
       <img id="dashFotoMasuk" class="preview-lg" alt="Foto Absen Masuk" referrerpolicy="no-referrer" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
       <div id="dashLokasiMasuk" style="font-size:var(--fs-xs); margin-top:8px;"></div>
     </div>
@@ -395,7 +395,7 @@
     </div>
 
     <div class="stack-gap">
-      <button id="btnAbsenMasuk" class="btn-blue" type="button" onclick="bukaModalAbsenMasuk()">Absen Masuk (Foto &amp; Lokasi)</button>
+      <button id="btnAbsenMasuk" class="btn-blue" type="button" onclick="bukaModalAbsenMasuk()">Absen Masuk (Foto 3:4 &amp; Lokasi)</button>
       <button id="btnAbsenPulang" class="btn-orange hidden" type="button" onclick="absenPulangUser()">Absen Pulang Sekarang</button>
       <button class="btn-red" type="button" onclick="logout()">Keluar (Logout)</button>
     </div>
@@ -699,8 +699,8 @@
     </div>
 
     <div class="bukti-box" style="margin-top:8px;">
-      <div style="font-weight:700; font-size:var(--fs-sm); margin-bottom:6px; color:var(--mbg-navy);">Foto Bukti Masuk</div>
-      <img id="editFullFotoPreview" class="preview-lg hidden" alt="Preview Foto" referrerpolicy="no-referrer" style="width:120px;height:120px;margin-bottom:8px;">
+      <div style="font-weight:700; font-size:var(--fs-sm); margin-bottom:6px; color:var(--mbg-navy);">Foto Bukti Masuk (Otomatis 3:4 &amp; Kompresi Halus)</div>
+      <img id="editFullFotoPreview" class="preview-lg hidden" alt="Preview Foto" referrerpolicy="no-referrer" style="width:120px;margin-bottom:8px;">
       <input type="file" id="editFullFotoFile" accept="image/*" style="margin-bottom:6px;" onchange="previewFullEditFoto(this)">
       <button class="btn-outline btn-sm" type="button" onclick="hapusFotoFullEdit()">Hapus Foto Bukti</button>
     </div>
@@ -714,7 +714,7 @@
 
 <div id="modalAbsenMasuk" class="modal-backdrop hidden">
   <div class="modal-card">
-    <h3 style="margin:0 0 10px; color:var(--mbg-navy);">Verifikasi Foto &amp; Lokasi Masuk</h3>
+    <h3 style="margin:0 0 10px; color:var(--mbg-navy);">Verifikasi Foto 3:4 &amp; Lokasi Masuk</h3>
     <div class="camera-switch">
       <button id="btnCamFront" class="active" type="button" onclick="startCamera('user')">Kamera Depan</button>
       <button id="btnCamBack" type="button" onclick="startCamera('environment')">Kamera Belakang</button>
@@ -723,7 +723,7 @@
     <canvas id="cameraCanvas" class="hidden"></canvas>
     <div id="gpsStatusBox" class="gps-info">Mengambil lokasi GPS...</div>
     <div class="stack-gap">
-      <button class="btn-primary" type="button" onclick="konfirmasiAbsenMasuk()">Ambil Foto &amp; Simpan Absen</button>
+      <button class="btn-primary" type="button" onclick="konfirmasiAbsenMasuk()">Ambil Foto 3:4 &amp; Simpan Absen</button>
       <button class="btn-red" type="button" onclick="tutupModalAbsenMasuk()">Batal</button>
     </div>
   </div>
@@ -731,7 +731,7 @@
 
 <div id="modalLightbox" class="modal-backdrop hidden" onclick="toggleModal('modalLightbox', false)">
   <div class="modal-card" onclick="event.stopPropagation()">
-    <img id="lightboxImg" src="" alt="Preview Foto" referrerpolicy="no-referrer" style="width:100%; border-radius:10px; margin-bottom:12px;">
+    <img id="lightboxImg" src="" alt="Preview Foto" referrerpolicy="no-referrer" style="width:100%; aspect-ratio:3/4; object-fit:cover; object-position:center 15%; border-radius:10px; margin-bottom:12px;">
     <button class="btn-dark" type="button" onclick="toggleModal('modalLightbox', false)">Tutup</button>
   </div>
 </div>
@@ -739,7 +739,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
-const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2qDLUgES-8kIK1eVqU-bmk4wOfT_QbjKC9xIaoPMoH8gE/exec";
+  const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2qDLUgES-8kIK1eVqU-bmk4wOfT_QbjKC9xIaoPMoH8gE/exec";
 
   const CLOUD_POLL_INTERVAL_MS = 12000;
   const CLOUD_PUSH_COOLDOWN_MS = 5000;
@@ -759,6 +759,16 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
   const EARLY_MINUTES = 15;
   const LATE_TOLERANCE_MINUTES = 5;
   const LATE_WINDOW_MINUTES = 66;
+
+  // Konfigurasi Foto 3:4 Adaptif + Kompresi Otomatis Halus
+  const PHOTO_34_CONFIG = {
+    ratioW: 3,
+    ratioH: 4,
+    minWidth: 360,
+    maxWidth: 600,
+    maxBytes: 145 * 1024,
+    qualities: [0.82, 0.74, 0.66, 0.58]
+  };
 
   const PAPER_SPECS = {
     A4:      { label: 'A4',               wMm: 210,   hMm: 297   },
@@ -834,15 +844,18 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     try { sessionStorage.removeItem(SESSION_KEY); } catch {}
   }
 
+  function extractDriveIdFromUrl(url) {
+    const s = String(url || '').trim();
+    const m = s.match(/[?&]id=([a-zA-Z0-9_-]+)/) || s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || s.match(/\/d\/([a-zA-Z0-9_-]+)/);
+    return m && m[1] ? m[1] : '';
+  }
+
   function normalizePhotoUrl(url) {
     const s = String(url || '').trim();
     if (!s) return '';
     if (s.startsWith('data:image/')) return s;
-    const mId =
-      s.match(/[?&]id=([a-zA-Z0-9_-]+)/) ||
-      s.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) ||
-      s.match(/\/d\/([a-zA-Z0-9_-]+)/);
-    if (mId && mId[1]) return `https://drive.google.com/thumbnail?id=${mId[1]}&sz=w640`;
+    const driveId = extractDriveIdFromUrl(s);
+    if (driveId) return `https://drive.google.com/thumbnail?id=${driveId}&sz=w640`;
     return s;
   }
 
@@ -1112,6 +1125,104 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
   }
 
+  // ==================== MODUL FOTO 3:4 ADAPTIF ====================
+  function compute34CropRect(srcW, srcH) {
+    const targetRatio = PHOTO_34_CONFIG.ratioW / PHOTO_34_CONFIG.ratioH;
+    const srcRatio = srcW / srcH;
+
+    let sx = 0, sy = 0, sw = srcW, sh = srcH;
+    if (srcRatio > targetRatio) {
+      sw = srcH * targetRatio;
+      sx = (srcW - sw) / 2;
+    } else if (srcRatio < targetRatio) {
+      sh = srcW / targetRatio;
+      sy = Math.max(0, (srcH - sh) * 0.15);
+    }
+    return { sx, sy, sw, sh };
+  }
+
+  function estimateDataUrlBytes(dataUrl) {
+    const base64 = String(dataUrl || '').split(',')[1] || '';
+    return Math.floor((base64.length * 3) / 4);
+  }
+
+  function encode34CompressedFromSource(drawFn, srcW, srcH, mirrorX = false) {
+    const crop = compute34CropRect(srcW, srcH);
+    const baseW = Math.min(
+      PHOTO_34_CONFIG.maxWidth,
+      Math.max(PHOTO_34_CONFIG.minWidth, Math.round(crop.sw))
+    );
+
+    const canvas = $('cameraCanvas') || document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+
+    let scaleFactor = 1;
+    let bestDataUrl = '';
+
+    for (let step = 0; step < 3; step++) {
+      const outW = Math.max(PHOTO_34_CONFIG.minWidth, Math.round(baseW * scaleFactor));
+      const outH = Math.round((outW * PHOTO_34_CONFIG.ratioH) / PHOTO_34_CONFIG.ratioW);
+      canvas.width = outW;
+      canvas.height = outH;
+
+      for (const q of PHOTO_34_CONFIG.qualities) {
+        ctx.save();
+        ctx.clearRect(0, 0, outW, outH);
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+
+        if (mirrorX) {
+          ctx.translate(outW, 0);
+          ctx.scale(-1, 1);
+        }
+        drawFn(ctx, crop, outW, outH);
+        ctx.restore();
+
+        const dataUrl = canvas.toDataURL('image/jpeg', q);
+        bestDataUrl = dataUrl;
+        if (estimateDataUrlBytes(dataUrl) <= PHOTO_34_CONFIG.maxBytes) {
+          return { dataUrl, width: outW, height: outH, quality: q };
+        }
+      }
+      scaleFactor *= 0.85;
+    }
+
+    return {
+      dataUrl: bestDataUrl,
+      width: canvas.width,
+      height: canvas.height,
+      quality: PHOTO_34_CONFIG.qualities[PHOTO_34_CONFIG.qualities.length - 1]
+    };
+  }
+
+  function captureVideoPhoto34(video, mirrorX = false) {
+    const srcW = video.videoWidth;
+    const srcH = video.videoHeight;
+    return encode34CompressedFromSource((ctx, crop, outW, outH) => {
+      ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, outW, outH);
+    }, srcW, srcH, mirrorX);
+  }
+
+  function convertImageFileTo34Compressed(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Gagal membaca file gambar.'));
+      reader.onload = ev => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Format gambar tidak valid.'));
+        img.onload = () => {
+          const res = encode34CompressedFromSource((ctx, crop, outW, outH) => {
+            ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, outW, outH);
+          }, img.naturalWidth || img.width, img.naturalHeight || img.height, false);
+          resolve(res);
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  // ==================== CLOUD SYNC ====================
   function getPendingMetaQueue() {
     try {
       const q = JSON.parse(safeStorageGet(PENDING_META_KEY, '[]') || '[]');
@@ -1625,23 +1736,14 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
   function previewFullEditFoto(input) {
     const file = input?.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = ev => {
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = 320; canvas.height = 240;
-        const ctx = canvas.getContext('2d');
-        ctx.drawImage(img, 0, 0, 320, 240);
-        const dataUrl = canvas.toDataURL('image/jpeg', 0.68);
-        pendingFullFotoData = dataUrl;
-        const prev = $('editFullFotoPreview');
-        prev.src = dataUrl;
-        prev.classList.remove('hidden');
-      };
-      img.src = ev.target.result;
-    };
-    reader.readAsDataURL(file);
+    convertImageFileTo34Compressed(file).then(shot => {
+      pendingFullFotoData = shot.dataUrl;
+      const prev = $('editFullFotoPreview');
+      prev.src = shot.dataUrl;
+      prev.classList.remove('hidden');
+      const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
+      showToast(`Foto 3:4 (${shot.width}×${shot.height}, ~${kb} KB) siap disimpan.`);
+    }).catch(err => showToast(err.message));
   }
 
   function hapusFotoFullEdit() {
@@ -2155,8 +2257,12 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     if ($('cameraVideo')) $('cameraVideo').style.transform = isFront ? 'scaleX(-1)' : 'none';
 
     cameraStream?.getTracks().forEach(t => t.stop());
-    try { cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: currentFacingMode } }, audio: false }); }
-    catch {
+    try {
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+        audio: false
+      });
+    } catch {
       try { cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
       catch (err) { return showToast("Kamera gagal dibuka: " + err.message); }
     }
@@ -2200,22 +2306,21 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     const sched = getSchedule(users[idx]);
     if (getEntryBlockState(users[idx], users).blocked) { tutupModalAbsenMasuk(); return updateUserDashLockUI(); }
     const video = $('cameraVideo');
-    if (!video?.videoWidth) return showToast("Kamera belum siap.");
-    const canvas = $('cameraCanvas'), ctx = canvas.getContext('2d');
-    canvas.width = 320; canvas.height = 240;
-    if (currentFacingMode === 'user') { ctx.save(); ctx.translate(320, 0); ctx.scale(-1, 1); ctx.drawImage(video, 0, 0, 320, 240); ctx.restore(); }
-    else ctx.drawImage(video, 0, 0, 320, 240);
+    if (!video?.videoWidth || !video?.videoHeight) return showToast("Kamera belum siap.");
+
+    const shot = captureVideoPhoto34(video, currentFacingMode === 'user');
+    const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
 
     const { jam } = getWIBParts();
     Object.assign(users[idx], {
       shiftLabel: sched.label, shiftStart: sched.start, workHours: sched.workHours,
       masuk: jam, status: hitungStatusMasuk(jam, sched.start), statusManual: false,
-      fotoMasuk: canvas.toDataURL('image/jpeg', 0.65),
+      fotoMasuk: shot.dataUrl,
       lokasiMasuk: currentGPS || 'Tidak terdeteksi',
       areaLokasiMasuk: currentAreaName || (currentGPS ? 'Area tidak terdeteksi' : 'Tidak terdeteksi')
     });
     saveUsers(users); tutupModalAbsenMasuk(); renderUserDashboard();
-    showToast(`Absen masuk tercatat (${users[idx].status}) jam ${jam}.`);
+    showToast(`Absen masuk (${users[idx].status}) jam ${jam} • Foto 3:4 (${shot.width}×${shot.height}, ~${kb} KB).`);
   }
 
   function getSortedAdminUsers(users) {
@@ -2332,22 +2437,59 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     return [i + 1, u.nama, u.email, sched.label, `${sched.start} (${getRentang(sched.start)})`, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status, u.catatan || ''];
   });
 
-  async function resolvePhotoForExport(rawUrl) {
-    const src = normalizePhotoUrl(rawUrl);
-    if (!src) return '';
-    if (src.startsWith('data:image/jpeg;base64,')) return src;
+  function dataUrlToJpegCanvas(dataUrl) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const canvas = document.createElement('canvas');
+          canvas.width = 240;
+          canvas.height = 320;
+          const ctx = canvas.getContext('2d');
+          const crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
+          ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
+          resolve(canvas.toDataURL('image/jpeg', 0.74));
+        } catch {
+          resolve(dataUrl.startsWith('data:image/jpeg;base64,') ? dataUrl : '');
+        }
+      };
+      img.onerror = () => resolve('');
+      img.src = dataUrl;
+    });
+  }
 
+  async function resolvePhotoForExport(rawUrl) {
+    const raw = String(rawUrl || '').trim();
+    if (!raw || raw === '-') return '';
+
+    if (raw.startsWith('data:image/')) {
+      return await dataUrlToJpegCanvas(raw);
+    }
+
+    const driveId = extractDriveIdFromUrl(raw);
+    if (driveId && hasCloudApi()) {
+      try {
+        const res = await fetch(`${API_URL}?action=photo&id=${encodeURIComponent(driveId)}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data && data.ok && typeof data.dataUrl === 'string' && data.dataUrl.startsWith('data:image/')) {
+          return await dataUrlToJpegCanvas(data.dataUrl);
+        }
+      } catch (_) {}
+    }
+
+    const src = normalizePhotoUrl(raw);
     try {
       const res = await fetch(src, { mode: 'cors', cache: 'no-store' });
       if (!res.ok) return '';
       const blob = await res.blob();
       const bitmap = await createImageBitmap(blob);
       const canvas = document.createElement('canvas');
-      canvas.width = 160;
-      canvas.height = 120;
+      canvas.width = 240;
+      canvas.height = 320;
       const ctx = canvas.getContext('2d');
-      ctx.drawImage(bitmap, 0, 0, 160, 120);
-      return canvas.toDataURL('image/jpeg', 0.72);
+      const crop = compute34CropRect(bitmap.width, bitmap.height);
+      ctx.drawImage(bitmap, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
+      return canvas.toDataURL('image/jpeg', 0.74);
     } catch (_) {
       return '';
     }
@@ -2408,11 +2550,11 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     toggleModal('modalExportOptions', false);
     const baseRows = buildRows();
     if (pendingExportFormat === 'PDF') {
-      showToast("Menyiapkan foto & file PDF...");
+      showToast("Menyiapkan foto 3:4 & file PDF...");
       const resolvedRows = await resolveRowsWithPhotos(baseRows);
       exportPDF(cfg, resolvedRows);
     } else if (pendingExportFormat === 'XLS') {
-      showToast("Menyiapkan foto & file Excel...");
+      showToast("Menyiapkan foto 3:4 & file Excel...");
       const resolvedRows = await resolveRowsWithPhotos(baseRows);
       exportExcelXLS(cfg, resolvedRows);
     } else {
@@ -2440,15 +2582,15 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
     const { tanggal, jam } = getWIBParts();
     const { weights: colPercents, maxNameLen } = getDynamicColumnWeights(rows);
     const excelFontPt = maxNameLen > 34 ? 7.5 : maxNameLen > 24 ? 8.0 : 8.5;
-    const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
+    const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (3:4)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const rowsHtml = rows.map((r, idx) => {
       const validImg = typeof r[8] === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(r[8]);
-      const fotoCell = validImg ? `<img src="${r[8]}" width="46" height="38" alt="Foto" style="display:block;margin:auto;">` : '-';
+      const fotoCell = validImg ? `<img src="${r[8]}" width="36" height="48" alt="Foto" style="display:block;margin:auto;">` : '-';
       const status = r[11];
       const bg = status === 'Tepat Waktu' ? '#e6f4ec' : status === 'Terlambat' ? '#fdecea' : (idx % 2 === 0 ? '#fff' : '#f7f9fc');
       const color = status === 'Tepat Waktu' ? '#1b7a43' : status === 'Terlambat' ? '#c62828' : '#56677d';
       const cells = [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], fotoCell, r[9], r[10], r[11], r[12]];
-      return `<tr style="height:44px;background:${bg};">${cells.map((c, ci) => {
+      return `<tr style="height:54px;background:${bg};">${cells.map((c, ci) => {
         const isLeft = ci === 1 || ci === 2;
         const extra = ci === 11 ? `color:${color};font-weight:bold;` : (ci === 10 ? 'font-size:8pt;' : '');
         return `<td style="vertical-align:middle;text-align:${isLeft ? 'left' : 'center'};font-size:${excelFontPt}pt;padding:3px 4px;border:1px solid #b5c3d6;${extra}">${ci === 8 ? c : escapeHtml(c)}</td>`;
@@ -2473,9 +2615,9 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
   }
 
   function buildPDFBlob(rows, meta, cfg) {
-    const pageW = cfg.wPt, pageH = cfg.hPt, margin = 16, baseRowH = 34, headerH = 22;
+    const pageW = cfg.wPt, pageH = cfg.hPt, margin = 16, baseRowH = 40, headerH = 22;
     const { weights } = getDynamicColumnWeights(rows);
-    const titles = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk', 'Masuk', 'Pulang', 'Durasi', 'Foto', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
+    const titles = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const tableW = pageW - margin * 2;
     const cols = titles.map((title, idx) => ({ title, w: (weights[idx] / 100) * tableW }));
 
@@ -2536,9 +2678,10 @@ const API_URL = "https://script.google.com/macros/s/AKfycbzkmcpNQr8CYTKFeh4CTVa2
             const imgBytes = dataUrlToJpegBytes(row[8]);
             if (imgBytes) {
               const imgId = nextId++;
-              objDefs.push({ id: imgId, bytes: imgBytes, w: 320, h: 240 });
+              objDefs.push({ id: imgId, bytes: imgBytes, w: 240, h: 320 });
               xobjs.push(`/Im${imgId} ${imgId} 0 R`);
-              const drawW = Math.min(32, c.w - 5), drawH = Math.min(26, h - 6);
+              const drawH = Math.min(34, h - 6);
+              const drawW = Math.min(c.w - 5, drawH * 0.75);
               ops.push(`q ${drawW.toFixed(1)} 0 0 ${drawH.toFixed(1)} ${(x + (c.w - drawW) / 2).toFixed(1)} ${(y - h + (h - drawH) / 2).toFixed(1)} cm /Im${imgId} Do Q`);
             } else ops.push('0.08 0.14 0.24 rg', 'BT', '/F1 6.5 Tf', `${(x + c.w / 2 - 2).toFixed(1)} ${(y - h / 2 - 2).toFixed(1)} Td`, `(-) Tj`, 'ET');
           } else {
