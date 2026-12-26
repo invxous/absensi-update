@@ -504,8 +504,8 @@
     <div id="securityShiftPanel" class="security-shift-box hidden">
       <label for="securityShiftSelect">Shift Keamanan (12 Jam - Tersinkronisasi)</label>
       <select id="securityShiftSelect">
-        <option value="PAGI|08:00">Shift Pagi (08:00 - 20:00 WIB)</option>
-        <option value="MALAM|20:00">Shift Malam (20:00 - 08:00 WIB)</option>
+        <option value="PAGI|08:00">Shift Pagi ( 08:00 WIB )</option>
+        <option value="MALAM|20:00">Shift Malam ( 20:00 WIB )</option>
       </select>
       <button id="btnSimpanShiftKeamanan" class="btn-outline btn-sm" style="width:100%;" type="button" onclick="simpanShiftKeamanan()">Simpan Shift Hari Ini</button>
       <div id="securitySyncNote" class="security-sync-note" style="margin-top:8px;"></div>
@@ -606,7 +606,7 @@
         <div class="order-slots-head">
           <div>
             <div class="order-slots-title">Urutan Tabel Database (Kolom Prioritas Bisa Dihapus &amp; Ditata Ulang)</div>
-            <div class="order-slots-sub" id="orderSlotsSummary">Default: KETUA &rarr; AKUNTANSI &rarr; AHLI GIZI &rarr; ASLAP &rarr; ADMIN &rarr; CHEFF &rarr; PERSIAPAN &rarr; KITCHEN &rarr; PACKING &rarr; CEO &rarr; GUDANG &rarr; KEBERSIHAN &rarr; KEAMANAN</div>
+            <div class="order-slots-sub" id="orderSlotsSummary">Default: KETUA &rarr; AKUNTANSI &rarr; AHLI GIZI &rarr; ASLAP &rarr; ADMIN &rarr; CHEFF &rarr; PERSIAPAN &rarr; KITCHEN &rarr; CEO &rarr; GUDANG &rarr; KEBERSIHAN &rarr; Driver &rarr; Co Driver &rarr; KEAMANAN</div>
           </div>
           <div class="order-slots-actions">
             <button class="btn-outline btn-sm" type="button" onclick="tambahSlotPrioritas()">+ Tambah Kolom</button>
@@ -660,7 +660,7 @@
               <path d="M14 2v5h5" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
               <text x="12" y="17.5" text-anchor="middle" fill="#fff" font-size="6.2" font-weight="800" font-family="sans-serif">XLS</text>
             </svg>
-            <span class="export-meta"><span class="export-title">EXCEL</span><span class="export-sub">rekap_absensi.xls</span></span>
+            <span class="export-meta"><span class="export-title">XLS</span><span class="export-sub">rekap_absensi.xls</span></span>
           </button>
 
           <button class="btn-xlsx btn-export" type="button" onclick="bukaModalExport('XLSX')" title="Pilih ukuran kertas &amp; unduh rekap_absensi.xlsx dengan foto 3:4">
@@ -944,6 +944,21 @@
 
   const hasCloudApi = () => Boolean(API_URL && !API_URL.includes("GANTI_DENGAN_URL_ANDA"));
 
+  function replaceDistribusiText(str) {
+    return String(str || '').replace(/\b(Divisi\s+)?Distribusi\b/gi, 'Driver');
+  }
+
+  function formatShiftLabelDisplay(name, start, workHours, isSecurity, securityShiftCode, customSchedule) {
+    const cleanName = replaceDistribusiText(name || '').trim();
+    const cleanStart = String(start || '08:00').trim();
+    if (customSchedule) return `${cleanName} ( ${cleanStart} WIB )`;
+    if (isSecurity) {
+      const shiftWord = securityShiftCode === 'MALAM' ? 'Malam' : 'Pagi';
+      return `${cleanName} - Shift ${shiftWord} ( ${cleanStart} WIB )`;
+    }
+    return `${cleanName} ( ${cleanStart} WIB )`;
+  }
+
   const DEFAULT_DIVISION_SCHEDULES = {
     KETUA:      { name: 'Ketua',             start: '08:00', workHours: 8,  isSecurity: false, isCustom: false },
     AKUNTANSI:  { name: 'Akuntansi',         start: '08:00', workHours: 8,  isSecurity: false, isCustom: false },
@@ -951,24 +966,25 @@
     ASLAP:      { name: 'Aslap',             start: '08:00', workHours: 8,  isSecurity: false, isCustom: false },
     ADMIN:      { name: 'Admin',             start: '08:00', workHours: 8,  isSecurity: false, isCustom: false },
     CHEFF:      { name: 'Cheff',             start: '01:00', workHours: 8,  isSecurity: false, isCustom: false },
-    PERSIAPAN:  { name: 'Divisi Persiapan',  start: '19:00', workHours: 8,  isSecurity: false, isCustom: false },
-    KITCHEN:    { name: 'Divisi Kitchen',    start: '01:00', workHours: 8,  isSecurity: false, isCustom: false },
-    PACKING:    { name: 'Divisi Packing',    start: '04:00', workHours: 8,  isSecurity: false, isCustom: false },
-    CEO:        { name: 'Divisi C.E.O',      start: '13:00', workHours: 8,  isSecurity: false, isCustom: false },
-    GUDANG:     { name: 'Divisi Gudang',     start: '16:00', workHours: 8,  isSecurity: false, isCustom: false },
-    KEBERSIHAN: { name: 'Divisi Kebersihan', start: '07:00', workHours: 8,  isSecurity: false, isCustom: false },
-    KEAMANAN:   { name: 'Keamanan',          start: '08:00', nightStart: '20:00', workHours: 12, isSecurity: true, isCustom: false },
-    DISTRIBUSI: { name: 'Divisi Distribusi', start: '07:00', workHours: 8,  isSecurity: false, isCustom: false }
+    PERSIAPAN:  { name: 'Persiapan',         start: '19:00', workHours: 8,  isSecurity: false, isCustom: false },
+    KITCHEN:    { name: 'Kitchen',           start: '01:00', workHours: 8,  isSecurity: false, isCustom: false },
+    PACKING:    { name: 'Packing',           start: '04:00', workHours: 8,  isSecurity: false, isCustom: false },
+    CEO:        { name: 'C.E.O',             start: '13:00', workHours: 8,  isSecurity: false, isCustom: false },
+    GUDANG:     { name: 'Gudang',            start: '16:00', workHours: 8,  isSecurity: false, isCustom: false },
+    KEBERSIHAN: { name: 'Kebersihan',        start: '07:00', workHours: 8,  isSecurity: false, isCustom: false },
+    DISTRIBUSI: { name: 'Driver',            start: '07:00', workHours: 8,  isSecurity: false, isCustom: false },
+    CO_DRIVER:  { name: 'Co Driver',         start: '07:00', workHours: 8,  isSecurity: false, isCustom: false },
+    KEAMANAN:   { name: 'Keamanan',          start: '08:00', nightStart: '20:00', workHours: 12, isSecurity: true, isCustom: false }
   };
 
   const DEFAULT_12_COLUMN_ORDER = [
     'KETUA', 'AKUNTANSI', 'AHLI_GIZI', 'ASLAP', 'ADMIN', 'CHEFF',
-    'PERSIAPAN', 'KITCHEN', 'PACKING', 'CEO', 'GUDANG', 'KEBERSIHAN', 'KEAMANAN'
+    'PERSIAPAN', 'KITCHEN', 'CEO', 'GUDANG', 'KEBERSIHAN', 'DISTRIBUSI', 'CO_DRIVER', 'KEAMANAN'
   ];
 
   const DEFAULT_DIVISION_ORDER = {
     KETUA: 1, AKUNTANSI: 2, AHLI_GIZI: 3, ASLAP: 4, ADMIN: 5, CHEFF: 6,
-    PERSIAPAN: 7, KITCHEN: 8, PACKING: 9, CEO: 10, GUDANG: 11, KEBERSIHAN: 12, KEAMANAN: 13, DISTRIBUSI: 14
+    PERSIAPAN: 7, KITCHEN: 8, CEO: 9, GUDANG: 10, KEBERSIHAN: 11, DISTRIBUSI: 12, CO_DRIVER: 13, KEAMANAN: 14, PACKING: 15
   };
 
   const VERIFIED_BADGE_SVG = `<span class="verified-badge" title="Akun Relawan Terverifikasi" aria-label="Akun Terverifikasi"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1.6l2.35 1.85 2.98-.32.89 2.86 2.75 1.2-.32 2.98L22.4 12l-1.85 2.35.32 2.98-2.75 1.2-.89 2.86-2.98-.32L12 22.4l-2.35-1.85-2.98.32-.89-2.86-2.75-1.2.32-2.98L1.6 12l1.85-2.35-.32-2.98 2.75-1.2.89-2.86 2.98.32L12 1.6Z" fill="#1d9bf0"/><path d="M7.7 12.2l2.9 2.9 6.1-6.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
@@ -1099,6 +1115,8 @@
   function normalizeDivisionCode(raw) {
     const cleaned = String(raw || '').toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
     if (cleaned === 'C_E_O') return 'CEO';
+    if (cleaned === 'DRIVER' || cleaned === 'DIVISI_DISTRIBUSI') return 'DISTRIBUSI';
+    if (cleaned === 'CO_DRIVER' || cleaned === 'CODRIVER' || cleaned === 'DIVISI_CO_DRIVER') return 'CO_DRIVER';
     return cleaned;
   }
 
@@ -1125,7 +1143,8 @@
     try {
       const raw = JSON.parse(safeStorageGet(ADMIN_ORDER_SLOTS_KEY, 'null') || 'null');
       if (Array.isArray(raw)) {
-        return raw.map(c => normalizeDivisionCode(c)).filter(c => c && DIVISION_SCHEDULES[c]);
+        const mapped = raw.map(c => normalizeDivisionCode(c)).filter(c => c && DIVISION_SCHEDULES[c]);
+        if (mapped.length) return mapped;
       }
     } catch {}
     return DEFAULT_12_COLUMN_ORDER.map(c => fallback(c)).filter(Boolean);
@@ -1144,12 +1163,12 @@
     const grid = $('orderSlots12Grid');
     if (!grid) return;
     if (!slots.length) {
-      grid.innerHTML = `<div class="order-slots-empty">Semua kolom prioritas telah dihapus. Klik <strong>+ Tambah Kolom</strong> untuk menata ulang divisi prioritas, atau klik <strong>Otomatis</strong> untuk mengembalikan 13 kolom default.</div>`;
+      grid.innerHTML = `<div class="order-slots-empty">Semua kolom prioritas telah dihapus. Klik <strong>+ Tambah Kolom</strong> untuk menata ulang divisi prioritas, atau klik <strong>Otomatis</strong> untuk mengembalikan urutan default.</div>`;
       return;
     }
     grid.innerHTML = slots.map((code, i) => {
       const idx = i + 1;
-      const isCustom = Boolean(DIVISION_SCHEDULES[code]?.isCustom) || idx > 13;
+      const isCustom = Boolean(DIVISION_SCHEDULES[code]?.isCustom) || idx > DEFAULT_12_COLUMN_ORDER.length;
       return `<div class="order-slot-item ${isCustom ? 'is-custom-slot' : ''}">
         <div class="order-slot-head">
           <label for="orderSlot${idx}">Kolom ${idx} (Prioritas ${idx})</label>
@@ -1215,7 +1234,7 @@
     const base = [...DEFAULT_12_COLUMN_ORDER, ...customCodes.filter(c => !DEFAULT_12_COLUMN_ORDER.includes(c))];
     saveOrderSlots12(base);
     renderAdminTable();
-    showToast("Urutan 13 kolom + divisi baru dikembalikan ke otomatis.");
+    showToast("Urutan kolom dikembalikan ke default (termasuk Driver, Co Driver & Keamanan).");
   }
 
   function buildSchedulesObject(source, deletedCodes = getDeletedDivisions()) {
@@ -1225,16 +1244,18 @@
 
     for (const [k, def] of Object.entries(DEFAULT_DIVISION_SCHEDULES)) {
       if (deletedSet.has(k)) continue;
-      if (hasSavedSource && !Object.prototype.hasOwnProperty.call(source, k)) continue;
+      const isMandatoryNew = k === 'CO_DRIVER' || k === 'DISTRIBUSI';
+      if (hasSavedSource && !isMandatoryNew && !Object.prototype.hasOwnProperty.call(source, k)) continue;
       const ov = source?.[k] || {};
-      const name = String(ov.name || def.name || k).trim() || def.name;
+      const rawName = k === 'DISTRIBUSI' ? 'Driver' : (ov.name || def.name || k);
+      const name = replaceDistribusiText(rawName).trim() || def.name;
       const start = normalizeTimeHHMM(ov.start) || def.start;
       const isSecurity = typeof ov.isSecurity === 'boolean' ? ov.isSecurity : def.isSecurity;
       const nightStart = isSecurity ? (normalizeTimeHHMM(ov.nightStart) || def.nightStart || '20:00') : undefined;
       const hrs = Number(ov.workHours);
       const workHours = (Number.isFinite(hrs) && hrs >= 1 && hrs <= 24) ? hrs : def.workHours;
       const isCustom = typeof ov.isCustom === 'boolean' ? ov.isCustom : false;
-      const label = isSecurity ? `${name} (${workHours} Jam - 2 Shift)` : `${name} (${start} WIB - ${workHours} Jam)`;
+      const label = formatShiftLabelDisplay(name, start, workHours, isSecurity, 'PAGI', false);
       out[k] = { name, label, start, ...(isSecurity ? { nightStart } : {}), workHours, isSecurity, isCustom };
     }
 
@@ -1242,13 +1263,13 @@
       for (const [k, ov] of Object.entries(source)) {
         const code = normalizeDivisionCode(k);
         if (!code || out[code] || deletedSet.has(code) || !ov || typeof ov !== 'object') continue;
-        const name = String(ov.name || code).trim() || code;
+        const name = replaceDistribusiText(ov.name || code).trim() || code;
         const isSecurity = Boolean(ov.isSecurity);
         const start = normalizeTimeHHMM(ov.start) || '08:00';
         const nightStart = isSecurity ? (normalizeTimeHHMM(ov.nightStart) || '20:00') : undefined;
         const hrs = Number(ov.workHours);
         const workHours = (Number.isFinite(hrs) && hrs >= 1 && hrs <= 24) ? hrs : 8;
-        const label = isSecurity ? `${name} (${workHours} Jam - 2 Shift)` : `${name} (${start} WIB - ${workHours} Jam)`;
+        const label = formatShiftLabelDisplay(name, start, workHours, isSecurity, 'PAGI', false);
         out[code] = { name, label, start, ...(isSecurity ? { nightStart } : {}), workHours, isSecurity, isCustom: true };
       }
     }
@@ -1266,6 +1287,41 @@
     } catch { return buildSchedulesObject(null, []); }
   }
 
+  function migrateLegacyDivisionData() {
+    try {
+      const rawSlots = JSON.parse(safeStorageGet(ADMIN_ORDER_SLOTS_KEY, 'null') || 'null');
+      if (Array.isArray(rawSlots)) {
+        const normSlots = rawSlots.map(normalizeDivisionCode).filter(Boolean);
+        let updatedSlots = [...normSlots];
+        if (!updatedSlots.includes('CO_DRIVER')) {
+          const distIdx = updatedSlots.indexOf('DISTRIBUSI');
+          if (distIdx !== -1) updatedSlots.splice(distIdx + 1, 0, 'CO_DRIVER');
+          else updatedSlots.push('CO_DRIVER');
+        }
+        const desired = DEFAULT_12_COLUMN_ORDER.filter(c => updatedSlots.includes(c));
+        const extras = updatedSlots.filter(c => !DEFAULT_12_COLUMN_ORDER.includes(c));
+        const merged = [...desired, ...extras];
+        if (JSON.stringify(rawSlots) !== JSON.stringify(merged)) {
+          safeStorageSet(ADMIN_ORDER_SLOTS_KEY, JSON.stringify(merged));
+        }
+      }
+    } catch {}
+
+    const built = buildSchedulesObject(loadDivisionSchedules(), getDeletedDivisions());
+    safeStorageSet(DIVISION_SCHEDULES_KEY, JSON.stringify(built));
+
+    const users = getUsers();
+    let userChanged = false;
+    users.forEach(u => {
+      const nextDiv = replaceDistribusiText(u.divisi || '');
+      const nextLabel = replaceDistribusiText(u.shiftLabel || '');
+      if (nextDiv !== (u.divisi || '')) { u.divisi = nextDiv; userChanged = true; }
+      if (nextLabel !== (u.shiftLabel || '')) { u.shiftLabel = nextLabel; userChanged = true; }
+    });
+    if (userChanged) safeStorageSet(USERS_STORAGE_KEY, JSON.stringify(users));
+  }
+
+  migrateLegacyDivisionData();
   let DIVISION_SCHEDULES = loadDivisionSchedules();
 
   const getAdminDivisionRank = code => {
@@ -1504,7 +1560,12 @@
       const canAcceptRemoteMeta = !hasPendingMeta && (!localMetaTs || !remoteMetaTs || remoteMetaTs >= localMetaTs);
 
       if (Array.isArray(data.users) && (data.users.length > 0 || !safeStorageGet(USERS_STORAGE_KEY))) {
-        const nextUsersJson = JSON.stringify(data.users);
+        const normalizedUsers = data.users.map(u => ({
+          ...u,
+          divisi: replaceDistribusiText(u.divisi || ''),
+          shiftLabel: replaceDistribusiText(u.shiftLabel || '')
+        }));
+        const nextUsersJson = JSON.stringify(normalizedUsers);
         if (safeStorageGet(USERS_STORAGE_KEY, '[]') !== nextUsersJson) {
           safeStorageSet(USERS_STORAGE_KEY, nextUsersJson);
           changed = true;
@@ -1611,7 +1672,7 @@
   }
 
   function resolveDivisionFromInput(rawInput) {
-    const trimmed = String(rawInput || '').trim();
+    const trimmed = replaceDistribusiText(String(rawInput || '').trim());
     if (!trimmed) return null;
     const code = normalizeDivisionCode(trimmed);
     if (DIVISION_SCHEDULES[code]) return code;
@@ -1628,9 +1689,9 @@
     if (!sel || sel.options.length < 2) return;
     const sec = DIVISION_SCHEDULES.KEAMANAN || Object.values(DIVISION_SCHEDULES).find(d => d.isSecurity) || DEFAULT_DIVISION_SCHEDULES.KEAMANAN;
     sel.options[0].value = `PAGI|${sec.start}`;
-    sel.options[0].textContent = `Shift Pagi (${sec.start} WIB - ${sec.workHours} Jam)`;
+    sel.options[0].textContent = `Shift Pagi ( ${sec.start} WIB )`;
     sel.options[1].value = `MALAM|${sec.nightStart || '20:00'}`;
-    sel.options[1].textContent = `Shift Malam (${sec.nightStart || '20:00'} WIB - ${sec.workHours} Jam)`;
+    sel.options[1].textContent = `Shift Malam ( ${sec.nightStart || '20:00'} WIB )`;
   }
 
   function applySchedulesToUsers(users) {
@@ -1645,12 +1706,10 @@
       const hasCustom = Boolean(u.customSchedule && normalizeTimeHHMM(u.shiftStart));
       const start = hasCustom ? normalizeTimeHHMM(u.shiftStart) : divStart;
       const hrs = hasCustom ? (Number(u.workHours) || def.workHours) : def.workHours;
-      const label = hasCustom
-        ? `${def.name} (Jam Kustom ${start} WIB - ${hrs} Jam)`
-        : (isSec ? `${def.name} - Shift ${secShift === 'MALAM' ? 'Malam' : 'Pagi'} (${start} WIB - ${hrs} Jam)` : def.label);
+      const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, hasCustom);
 
-      if (u.divisionCode !== code || u.shiftStart !== start || u.workHours !== hrs || u.shiftLabel !== label) {
-        u.divisionCode = code; u.shiftStart = start; u.workHours = hrs; u.shiftLabel = label; changed = true;
+      if (u.divisionCode !== code || u.divisi !== def.name || u.shiftStart !== start || u.workHours !== hrs || u.shiftLabel !== label) {
+        u.divisionCode = code; u.divisi = def.name; u.shiftStart = start; u.workHours = hrs; u.shiftLabel = label; changed = true;
       }
       if (u.masuk && !u.statusManual) {
         const nextStatus = hitungStatusMasuk(u.masuk, start);
@@ -1670,7 +1729,7 @@
 
   function simpanDivisiBaru() {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menambah divisi baru.");
-    const name = $('newDivName').value.trim();
+    const name = replaceDistribusiText($('newDivName').value.trim());
     const start = normalizeTimeHHMM($('newDivStart').value);
     const workHours = Number($('newDivHours').value);
     const isSecurity = $('newDivTwoShift').checked;
@@ -1883,15 +1942,13 @@
     const divStart = isSec ? (secShift === 'MALAM' ? (def.nightStart || '20:00') : def.start) : def.start;
     const start = useCustom ? customStart : divStart;
     const hrs = useCustom ? customHours : def.workHours;
-    const label = useCustom
-      ? `${def.name} (Jam Kustom ${start} WIB - ${hrs} Jam)`
-      : (isSec ? `${def.name} - Shift ${secShift === 'MALAM' ? 'Malam' : 'Pagi'} (${start} WIB - ${hrs} Jam)` : def.label);
+    const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, useCustom);
 
     const statusManual = statusInput !== 'AUTO';
     const computedStatus = statusManual ? statusInput : (masuk ? hitungStatusMasuk(masuk, start) : 'Belum Hadir');
 
     users[idx] = {
-      ...users[idx], nama, email, divisionCode: code, securityShift: secShift,
+      ...users[idx], nama, email, divisionCode: code, divisi: def.name, securityShift: secShift,
       customSchedule: useCustom, shiftStart: start, workHours: hrs, shiftLabel: label,
       masuk, pulang, areaLokasiMasuk: areaLokasiMasuk || null, lokasiMasuk: lokasiMasuk || null,
       catatan, status: computedStatus, statusManual
@@ -1918,12 +1975,12 @@
 
     const selDiv = $('editFullDiv');
     selDiv.innerHTML = Object.entries(DIVISION_SCHEDULES)
-      .map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(v.label)}</option>`)
+      .map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(formatShiftLabelDisplay(v.name, v.start, v.workHours, v.isSecurity, 'PAGI', false))}</option>`)
       .join('');
 
     const selSec = $('editFullSec');
-    selSec.options[0].textContent = `Shift Pagi (${secDef.start} WIB)`;
-    selSec.options[1].textContent = `Shift Malam (${secDef.nightStart || '20:00'} WIB)`;
+    selSec.options[0].textContent = `Shift Pagi ( ${secDef.start} WIB )`;
+    selSec.options[1].textContent = `Shift Malam ( ${secDef.nightStart || '20:00'} WIB )`;
     selSec.value = sched.code === 'MALAM' ? 'MALAM' : 'PAGI';
     toggleFullEditSec();
 
@@ -2017,9 +2074,7 @@
     const divStart = isSec ? (secShift === 'MALAM' ? (def.nightStart || '20:00') : def.start) : def.start;
     const start = useCustom ? customStart : divStart;
     const hrs = useCustom ? customHours : def.workHours;
-    const label = useCustom
-      ? `${def.name} (Jam Kustom ${start} WIB - ${hrs} Jam)`
-      : (isSec ? `${def.name} - Shift ${secShift === 'MALAM' ? 'Malam' : 'Pagi'} (${start} WIB - ${hrs} Jam)` : def.label);
+    const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, useCustom);
 
     const statusInput = $('editFullStatus').value;
     const statusManual = statusInput !== 'AUTO';
@@ -2150,7 +2205,9 @@
   const detectDivision = u => {
     const code = normalizeDivisionCode(u.divisionCode);
     if (code && DIVISION_SCHEDULES[code]) return code;
-    const raw = `${u.divisionCode || ''} ${u.shiftLabel || ''}`.toUpperCase();
+    const raw = `${u.divisionCode || ''} ${u.divisi || ''} ${u.shiftLabel || ''}`.toUpperCase();
+    if (raw.includes('CO_DRIVER') || raw.includes('CO DRIVER') || raw.includes('CODRIVER')) return 'CO_DRIVER';
+    if (raw.includes('DRIVER') || raw.includes('DISTRIBUSI')) return 'DISTRIBUSI';
     for (const k of Object.keys(DIVISION_SCHEDULES)) if (raw.includes(k)) return k;
     return getFallbackDivisionCode(null);
   };
@@ -2161,15 +2218,15 @@
     if (u.customSchedule && normalizeTimeHHMM(u.shiftStart)) {
       const start = normalizeTimeHHMM(u.shiftStart);
       const hrs = Number(u.workHours) || def.workHours;
-      return { code, name: def.name, start, workHours: hrs, isSecurity: false, isCustomSchedule: true, label: `${def.name} (Jam Kustom ${start} WIB - ${hrs} Jam)` };
+      return { code, name: def.name, start, workHours: hrs, isSecurity: false, isCustomSchedule: true, label: formatShiftLabelDisplay(def.name, start, hrs, false, null, true) };
     }
     if (def.isSecurity) {
       const nightStart = def.nightStart || '20:00';
       const malam = u.securityShift === 'MALAM' || u.shiftStart === nightStart;
       const start = malam ? nightStart : def.start;
-      return { code: malam ? 'MALAM' : 'PAGI', start, workHours: def.workHours, isSecurity: true, label: `${def.name} - Shift ${malam ? 'Malam' : 'Pagi'} (${start} WIB - ${def.workHours} Jam)` };
+      return { code: malam ? 'MALAM' : 'PAGI', start, workHours: def.workHours, isSecurity: true, label: formatShiftLabelDisplay(def.name, start, def.workHours, true, malam ? 'MALAM' : 'PAGI', false) };
     }
-    return { code, ...def };
+    return { code, ...def, label: formatShiftLabelDisplay(def.name, def.start, def.workHours, false, null, false) };
   }
 
   function getCleanDivisionName(u) {
@@ -2184,7 +2241,7 @@
     const activeCode = detectDivision(activeSec), secDef = DIVISION_SCHEDULES[activeCode];
     const oppositeCode = getSchedule(activeSec).code === 'PAGI' ? 'MALAM' : 'PAGI';
     const oppositeStart = oppositeCode === 'MALAM' ? (secDef.nightStart || '20:00') : secDef.start;
-    const oppositeLabel = `${secDef.name} - Shift ${oppositeCode === 'MALAM' ? 'Malam' : 'Pagi'} (${oppositeStart} WIB - ${secDef.workHours} Jam)`;
+    const oppositeLabel = formatShiftLabelDisplay(secDef.name, oppositeStart, secDef.workHours, true, oppositeCode, false);
     users.forEach(u => {
       if (u.id !== activeSec.id && detectDivision(u) === activeCode && !u.masuk && !u.customSchedule) {
         u.securityShift = oppositeCode; u.shiftStart = oppositeStart; u.workHours = secDef.workHours; u.shiftLabel = oppositeLabel;
@@ -2331,8 +2388,8 @@
     const def = DIVISION_SCHEDULES[code] || DIVISION_SCHEDULES[getFallbackDivisionCode(null)] || DEFAULT_DIVISION_SCHEDULES.KETUA;
     const users = getUsers();
     if (users.some(u => String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah terdaftar.");
-    const label = def.isSecurity ? `${def.name} - Shift Pagi (${def.start} WIB - ${def.workHours} Jam)` : def.label;
-    users.push({ id: 'rel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), nama, email, divisionCode: code, shiftLabel: label, shiftStart: def.start, workHours: def.workHours, customSchedule: false, securityShift: def.isSecurity ? 'PAGI' : null, masuk: null, pulang: null, status: 'Belum Hadir', statusManual: false, fotoMasuk: null, lokasiMasuk: null, areaLokasiMasuk: null, catatan: '' });
+    const label = formatShiftLabelDisplay(def.name, def.start, def.workHours, def.isSecurity, 'PAGI', false);
+    users.push({ id: 'rel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), nama, email, divisionCode: code, divisi: def.name, shiftLabel: label, shiftStart: def.start, workHours: def.workHours, customSchedule: false, securityShift: def.isSecurity ? 'PAGI' : null, masuk: null, pulang: null, status: 'Belum Hadir', statusManual: false, fotoMasuk: null, lokasiMasuk: null, areaLokasiMasuk: null, catatan: '' });
     if (!saveUsers(users)) return;
     const curSlots = getOrderSlots12();
     if (def.isCustom && !curSlots.includes(code)) saveOrderSlots12([...curSlots, code]);
@@ -2439,14 +2496,7 @@
     }
 
     $('dashNama').innerHTML = `<span>${escapeHtml(user.nama)}</span>${VERIFIED_BADGE_SVG}`;
-    const rawShift = String(sched.label || user.shiftLabel || getCleanDivisionName(user) || '');
-    const shiftDisplay = rawShift
-      .replace(/\s*\(\s*\d{1,2}:\d{2}\s*(?:WIB|WITA|WIT)?\s*\)?/gi, '')
-      .replace(/\s*-\s*\d+\s*Jam\s*\)?/gi, '')
-      .replace(/\s*\(\s*\d+\s*Jam\s*\)?/gi, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-    $('dashShift').textContent = shiftDisplay || getCleanDivisionName(user);
+    $('dashShift').textContent = replaceDistribusiText(sched.label || user.shiftLabel || getCleanDivisionName(user));
     $('dashMasuk').textContent = user.masuk || '00:00:00';
     $('dashPulang').textContent = user.pulang || '00:00:00';
     const durasi = (user.masuk && user.pulang) ? hitungDurasi(user.masuk, user.pulang) : '00:00:00';
@@ -2545,6 +2595,7 @@
     const kb = Math.round(estimateDataUrlBytes(pendingAbsenPhotoData) / 1024);
     const { jam } = getWIBParts();
     Object.assign(users[idx], {
+      divisi: sched.name,
       shiftLabel: sched.label,
       shiftStart: sched.start,
       workHours: sched.workHours,
@@ -2607,7 +2658,7 @@
       const fotoUrl = normalizePhotoUrl(u.fotoMasuk);
 
       const divCell = isEditing
-        ? `<div class="stack-gap"><select id="editDiv_${u.id}" class="cell-select" onchange="toggleEditSecSelect('${u.id}')">${Object.entries(DIVISION_SCHEDULES).map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(v.label)}</option>`).join('')}</select><select id="editSec_${u.id}" class="cell-select ${DIVISION_SCHEDULES[divCode]?.isSecurity ? '' : 'hidden'}"><option value="PAGI" ${sched.code === 'PAGI' ? 'selected' : ''}>Shift Pagi (${escapeHtml(secDef.start)} WIB)</option><option value="MALAM" ${sched.code === 'MALAM' ? 'selected' : ''}>Shift Malam (${escapeHtml(secDef.nightStart || '20:00')} WIB)</option></select></div>`
+        ? `<div class="stack-gap"><select id="editDiv_${u.id}" class="cell-select" onchange="toggleEditSecSelect('${u.id}')">${Object.entries(DIVISION_SCHEDULES).map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(formatShiftLabelDisplay(v.name, v.start, v.workHours, v.isSecurity, 'PAGI', false))}</option>`).join('')}</select><select id="editSec_${u.id}" class="cell-select ${DIVISION_SCHEDULES[divCode]?.isSecurity ? '' : 'hidden'}"><option value="PAGI" ${sched.code === 'PAGI' ? 'selected' : ''}>Shift Pagi ( ${escapeHtml(secDef.start)} WIB )</option><option value="MALAM" ${sched.code === 'MALAM' ? 'selected' : ''}>Shift Malam ( ${escapeHtml(secDef.nightStart || '20:00')} WIB )</option></select></div>`
         : `<div>${escapeHtml(sched.label)}</div>${u.customSchedule ? `<span class="custom-badge">JAM KUSTOM</span>` : ''}`;
 
       const schedRuleCell = isEditing
@@ -2676,7 +2727,6 @@
     return [i + 1, u.nama, u.email, sched.label, `${sched.start} (${getRentang(sched.start)})`, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status, u.catatan || ''];
   });
 
-  // === PATCH EXPORT FOTO 3:4 (PDF, XLS & XLSX) ===
   function canvasToJpegDataUrl(canvas, quality = 0.74) {
     try {
       const out = canvas.toDataURL('image/jpeg', quality);
@@ -2824,7 +2874,7 @@
   function bukaModalExport(format) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap.");
     pendingExportFormat = format;
-    $('exportFormatLabel').textContent = format === 'XLS' ? 'EXCEL (.XLS)' : (format === 'XLSX' ? 'EXCEL (.XLSX)' : format);
+    $('exportFormatLabel').textContent = format === 'XLS' ? 'XLS (.XLS)' : (format === 'XLSX' ? 'EXCEL (.XLSX)' : format);
     updateExportPreviewInfo();
     toggleModal('modalExportOptions', true);
   }
@@ -2847,7 +2897,7 @@
       const resolvedRows = await resolveRowsWithPhotos(baseRows);
       exportPDF(cfg, resolvedRows);
     } else if (pendingExportFormat === 'XLS') {
-      showToast("Menyiapkan foto 3:4 & file Excel (.xls)...");
+      showToast("Menyiapkan foto 3:4 & file XLS (.xls)...");
       const resolvedRows = await resolveRowsWithPhotos(baseRows);
       exportExcelXLS(cfg, resolvedRows);
     } else if (pendingExportFormat === 'XLSX') {
@@ -3000,7 +3050,7 @@
   }
 
   function exportExcelXLS(cfg = getExportPaperConfig(), rows = buildRows()) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap Excel.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap XLS.");
     const { tanggal, jam } = getWIBParts();
     const { weights: colPercents, maxNameLen } = getDynamicColumnWeights(rows);
     const excelFontPt = maxNameLen > 34 ? 7.5 : maxNameLen > 24 ? 8.0 : 8.5;
@@ -3020,7 +3070,7 @@
     const pageCss = `@page{size:${cfg.paperKey === 'FOLIO' ? '215mm 330mm' : cfg.paperKey} ${cfg.orientation};margin:6mm;}`;
     const html = `\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>${pageCss}table{width:100%;border-collapse:collapse;table-layout:fixed;}</style></head><body><table><colgroup>${colPercents.map(p => `<col style="width:${p.toFixed(2)}%;">`).join('')}</colgroup><tr><td colspan="13" style="height:30px;background:#071e49;color:#ffffff;border:1px solid #071e49;text-align:center;font-size:10.5pt;font-weight:bold;">REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr><tr><td colspan="13" style="height:20px;background:#f7f9fc;color:#56677d;border:1px solid #b5c3d6;text-align:center;font-size:8.5pt;">${escapeHtml(tanggal)} ${escapeHtml(jam)} WIB &bull; Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)})</td></tr><tr>${headers.map(h => `<th style="background:#071e49;color:#fff;font-size:8.5pt;padding:5px 4px;border:1px solid #071e49;text-align:center;">${escapeHtml(h)}</th>`).join('')}</tr>${rowsHtml}</table></body></html>`;
     downloadBlob(html, `rekap_absensi_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
-    showToast(`Excel (${cfg.paperLabel}) berhasil diunduh.`);
+    showToast(`XLS (${cfg.paperLabel}) berhasil diunduh.`);
   }
 
   const pdfEscape = v => String(v ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
