@@ -279,7 +279,6 @@
     .camera-switch button { margin: 0; padding: 8px 10px; font-size: var(--fs-sm); background: #e3eaf2; color: var(--mbg-navy); border: 1.5px solid #c5d1df; }
     .camera-switch button.active { background: var(--mbg-navy); color: var(--mbg-gold-soft); border-color: var(--mbg-gold); }
 
-    video { width: 100%; max-height: 360px; aspect-ratio: 3 / 4; object-fit: cover; object-position: center 15%; border-radius: 10px; background: var(--mbg-navy); }
     .gps-info { font-size: var(--fs-sm); background: var(--mbg-gold-soft); border: 1px solid #e4cf9b; padding: 9px 12px; border-radius: 8px; margin: 12px 0; color: var(--mbg-navy); text-align: left; }
 
     .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--mbg-border); }
@@ -395,7 +394,7 @@
     </div>
 
     <div class="stack-gap">
-      <button id="btnAbsenMasuk" class="btn-blue" type="button" onclick="bukaModalAbsenMasuk()">Absen Masuk (Foto 3:4 &amp; Lokasi)</button>
+      <button id="btnAbsenMasuk" class="btn-blue" type="button" onclick="bukaModalAbsenMasuk()">Absen Masuk (Kamera HP 3:4 &amp; Lokasi)</button>
       <button id="btnAbsenPulang" class="btn-orange hidden" type="button" onclick="absenPulangUser()">Absen Pulang Sekarang</button>
       <button class="btn-red" type="button" onclick="logout()">Keluar (Logout)</button>
     </div>
@@ -716,14 +715,26 @@
   <div class="modal-card">
     <h3 style="margin:0 0 10px; color:var(--mbg-navy);">Verifikasi Foto 3:4 &amp; Lokasi Masuk</h3>
     <div class="camera-switch">
-      <button id="btnCamFront" class="active" type="button" onclick="startCamera('user')">Kamera Depan</button>
-      <button id="btnCamBack" type="button" onclick="startCamera('environment')">Kamera Belakang</button>
+      <button id="btnCamFront" class="active" type="button" onclick="setNativeCameraFacing('user')">Kamera Depan</button>
+      <button id="btnCamBack" type="button" onclick="setNativeCameraFacing('environment')">Kamera Belakang</button>
     </div>
-    <video id="cameraVideo" autoplay playsinline></video>
+
+    <input type="file" id="nativeCameraInput" accept="image/*" capture="user" class="hidden" onchange="handleNativePhotoCaptured(this)">
+
+    <div class="bukti-box" style="margin:8px 0 10px;">
+      <img id="nativePhotoPreview" class="preview-lg hidden" alt="Hasil Foto 3:4" style="margin:0 auto 8px;" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
+      <div id="nativePhotoHint" style="font-size:var(--fs-xs); color:var(--mbg-muted);">
+        Belum ada foto. Ketuk <strong>Buka Kamera HP</strong> untuk mengambil foto 3:4 (HDR/malam otomatis).
+      </div>
+    </div>
+
     <canvas id="cameraCanvas" class="hidden"></canvas>
     <div id="gpsStatusBox" class="gps-info">Mengambil lokasi GPS...</div>
+
     <div class="stack-gap">
-      <button class="btn-primary" type="button" onclick="konfirmasiAbsenMasuk()">Ambil Foto 3:4 &amp; Simpan Absen</button>
+      <button id="btnBukaKameraHp" class="btn-outline" type="button" onclick="bukaKameraBawaanHP()">Buka Kamera HP</button>
+      <button id="btnUlangFoto" class="btn-orange hidden" type="button" onclick="aturUlangFotoAbsen()">Atur Ulang</button>
+      <button id="btnSimpanAbsenMasuk" class="btn-primary" type="button" disabled onclick="konfirmasiAbsenMasuk()">Simpan Absen Masuk</button>
       <button class="btn-red" type="button" onclick="tutupModalAbsenMasuk()">Batal</button>
     </div>
   </div>
@@ -784,6 +795,7 @@
   let lastCloudPushAt = 0;
   let cloudPollTimer = null;
   let pendingFullFotoData = undefined;
+  let pendingAbsenPhotoData = null;
 
   const hasCloudApi = () => Boolean(API_URL && !API_URL.includes("GANTI_DENGAN_URL_ANDA"));
 
@@ -1112,7 +1124,7 @@
   const getFallbackDivisionCode = excludedCode => Object.keys(DIVISION_SCHEDULES).find(k => k !== excludedCode) || Object.keys(DEFAULT_DIVISION_SCHEDULES)[0] || 'KETUA';
 
   let currentUserId = null, isAdminAuthenticated = false, editingUserId = null;
-  let cameraStream = null, currentFacingMode = safeStorageGet('sppg_cam_facing', 'user') || 'user';
+  let currentFacingMode = safeStorageGet('sppg_cam_facing', 'user') || 'user';
   let currentGPS = null, currentAreaName = null, toastTimer = null;
   let authPage = 0, dragStartX = 0, dragStartY = 0, dragDeltaX = 0, isDragging = false, isHorizontalGesture = false;
 
@@ -1136,7 +1148,7 @@
       sx = (srcW - sw) / 2;
     } else if (srcRatio < targetRatio) {
       sh = srcW / targetRatio;
-      sy = Math.max(0, (srcH - sh) * 0.15);
+      sy = Math.max(0, (srcH - sh) * 0.08);
     }
     return { sx, sy, sw, sh };
   }
@@ -1195,14 +1207,6 @@
     };
   }
 
-  function captureVideoPhoto34(video, mirrorX = false) {
-    const srcW = video.videoWidth;
-    const srcH = video.videoHeight;
-    return encode34CompressedFromSource((ctx, crop, outW, outH) => {
-      ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, outW, outH);
-    }, srcW, srcH, mirrorX);
-  }
-
   function convertImageFileTo34Compressed(file) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
@@ -1219,6 +1223,65 @@
         img.src = ev.target.result;
       };
       reader.readAsDataURL(file);
+    });
+  }
+
+  // ==================== KAMERA BAWAAN HP (SEPERTI CONTOH 2) ====================
+  function setNativeCameraFacing(facing) {
+    currentFacingMode = facing === 'environment' ? 'environment' : 'user';
+    safeStorageSet('sppg_cam_facing', currentFacingMode);
+    const isFront = currentFacingMode === 'user';
+    $('btnCamFront')?.classList.toggle('active', isFront);
+    $('btnCamBack')?.classList.toggle('active', !isFront);
+    const input = $('nativeCameraInput');
+    if (input) input.setAttribute('capture', isFront ? 'user' : 'environment');
+  }
+
+  function bukaKameraBawaanHP() {
+    const input = $('nativeCameraInput');
+    if (!input) return;
+    input.value = '';
+    input.setAttribute('capture', currentFacingMode === 'environment' ? 'environment' : 'user');
+    input.click();
+  }
+
+  function aturUlangFotoAbsen() {
+    pendingAbsenPhotoData = null;
+    const prev = $('nativePhotoPreview');
+    if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+    $('nativePhotoHint')?.classList.remove('hidden');
+    $('btnUlangFoto')?.classList.add('hidden');
+    $('btnBukaKameraHp')?.classList.remove('hidden');
+    if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = true;
+    bukaKameraBawaanHP();
+  }
+
+  function handleNativePhotoCaptured(input) {
+    const file = input?.files?.[0];
+    if (!file) return;
+    if ($('nativePhotoHint')) {
+      $('nativePhotoHint').classList.remove('hidden');
+      $('nativePhotoHint').textContent = 'Mengonversi ke 3:4 & mengompresi...';
+    }
+
+    convertImageFileTo34Compressed(file).then(shot => {
+      pendingAbsenPhotoData = shot.dataUrl;
+      const prev = $('nativePhotoPreview');
+      if (prev) { prev.src = shot.dataUrl; prev.classList.remove('hidden'); }
+      $('nativePhotoHint')?.classList.add('hidden');
+      $('btnUlangFoto')?.classList.remove('hidden');
+      $('btnBukaKameraHp')?.classList.add('hidden');
+      if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = false;
+      const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
+      showToast(`Foto 3:4 siap (${shot.width}×${shot.height}, ~${kb} KB).`);
+    }).catch(err => {
+      pendingAbsenPhotoData = null;
+      if ($('nativePhotoHint')) {
+        $('nativePhotoHint').classList.remove('hidden');
+        $('nativePhotoHint').textContent = 'Gagal memproses foto. Silakan coba lagi.';
+      }
+      if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = true;
+      showToast(err.message || 'Gagal memproses foto.');
     });
   }
 
@@ -2248,37 +2311,34 @@
     } catch { return 'Area tidak terdeteksi'; }
   }
 
-  async function startCamera(facing) {
-    currentFacingMode = facing === 'environment' ? 'environment' : 'user';
-    safeStorageSet('sppg_cam_facing', currentFacingMode);
-    const isFront = currentFacingMode === 'user';
-    $('btnCamFront')?.classList.toggle('active', isFront);
-    $('btnCamBack')?.classList.toggle('active', !isFront);
-    if ($('cameraVideo')) $('cameraVideo').style.transform = isFront ? 'scaleX(-1)' : 'none';
-
-    cameraStream?.getTracks().forEach(t => t.stop());
-    try {
-      cameraStream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: { ideal: currentFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
-        audio: false
-      });
-    } catch {
-      try { cameraStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false }); }
-      catch (err) { return showToast("Kamera gagal dibuka: " + err.message); }
-    }
-    if ($('cameraVideo')) $('cameraVideo').srcObject = cameraStream;
-  }
-
   async function bukaModalAbsenMasuk() {
     DIVISION_SCHEDULES = loadDivisionSchedules();
     const users = getUsers();
     syncSecurityShifts(users);
     const user = users.find(u => u.id === currentUserId);
     if (!user) return;
-    if (getEntryBlockState(user, users).blocked) { updateUserDashLockUI(); return showToast("Absen masuk belum tersedia."); }
+    if (getEntryBlockState(user, users).blocked) {
+      updateUserDashLockUI();
+      return showToast("Absen masuk belum tersedia.");
+    }
+
+    pendingAbsenPhotoData = null;
+    const prev = $('nativePhotoPreview');
+    if (prev) { prev.src = ''; prev.classList.add('hidden'); }
+    if ($('nativePhotoHint')) {
+      $('nativePhotoHint').classList.remove('hidden');
+      $('nativePhotoHint').innerHTML = 'Belum ada foto. Ketuk <strong>Buka Kamera HP</strong> untuk mengambil foto 3:4 (HDR/malam otomatis).';
+    }
+    $('btnUlangFoto')?.classList.add('hidden');
+    $('btnBukaKameraHp')?.classList.remove('hidden');
+    if ($('btnSimpanAbsenMasuk')) $('btnSimpanAbsenMasuk').disabled = true;
+
+    setNativeCameraFacing(currentFacingMode);
     toggleModal('modalAbsenMasuk', true);
+
     $('gpsStatusBox').textContent = "Mengambil lokasi GPS & nama area...";
-    currentGPS = null; currentAreaName = null;
+    currentGPS = null;
+    currentAreaName = null;
     navigator.geolocation?.getCurrentPosition(
       async pos => {
         const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6);
@@ -2286,15 +2346,16 @@
         currentAreaName = await resolveAreaName(lat, lon);
         $('gpsStatusBox').textContent = `Area: ${currentAreaName} (${currentGPS})`;
       },
-      () => { currentAreaName = 'GPS tidak tersedia'; $('gpsStatusBox').textContent = "GPS tidak tersedia / ditolak."; },
+      () => {
+        currentAreaName = 'GPS tidak tersedia';
+        $('gpsStatusBox').textContent = "GPS tidak tersedia / ditolak.";
+      },
       { enableHighAccuracy: true, timeout: 8000 }
     );
-    await startCamera(currentFacingMode);
   }
 
   function tutupModalAbsenMasuk() {
-    cameraStream?.getTracks().forEach(t => t.stop());
-    cameraStream = null;
+    pendingAbsenPhotoData = null;
     toggleModal('modalAbsenMasuk', false);
   }
 
@@ -2304,23 +2365,30 @@
     if (idx === -1) return;
     syncSecurityShifts(users);
     const sched = getSchedule(users[idx]);
-    if (getEntryBlockState(users[idx], users).blocked) { tutupModalAbsenMasuk(); return updateUserDashLockUI(); }
-    const video = $('cameraVideo');
-    if (!video?.videoWidth || !video?.videoHeight) return showToast("Kamera belum siap.");
+    if (getEntryBlockState(users[idx], users).blocked) {
+      tutupModalAbsenMasuk();
+      return updateUserDashLockUI();
+    }
+    if (!pendingAbsenPhotoData) return showToast("Ambil foto terlebih dahulu.");
 
-    const shot = captureVideoPhoto34(video, currentFacingMode === 'user');
-    const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
-
+    const kb = Math.round(estimateDataUrlBytes(pendingAbsenPhotoData) / 1024);
     const { jam } = getWIBParts();
     Object.assign(users[idx], {
-      shiftLabel: sched.label, shiftStart: sched.start, workHours: sched.workHours,
-      masuk: jam, status: hitungStatusMasuk(jam, sched.start), statusManual: false,
-      fotoMasuk: shot.dataUrl,
+      shiftLabel: sched.label,
+      shiftStart: sched.start,
+      workHours: sched.workHours,
+      masuk: jam,
+      status: hitungStatusMasuk(jam, sched.start),
+      statusManual: false,
+      fotoMasuk: pendingAbsenPhotoData,
       lokasiMasuk: currentGPS || 'Tidak terdeteksi',
       areaLokasiMasuk: currentAreaName || (currentGPS ? 'Area tidak terdeteksi' : 'Tidak terdeteksi')
     });
-    saveUsers(users); tutupModalAbsenMasuk(); renderUserDashboard();
-    showToast(`Absen masuk (${users[idx].status}) jam ${jam} • Foto 3:4 (${shot.width}×${shot.height}, ~${kb} KB).`);
+
+    saveUsers(users);
+    tutupModalAbsenMasuk();
+    renderUserDashboard();
+    showToast(`Absen masuk (${users[idx].status}) jam ${jam} • Foto 3:4 (~${kb} KB).`);
   }
 
   function getSortedAdminUsers(users) {
