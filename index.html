@@ -250,7 +250,6 @@
     .bukti-box img.preview-lg { width: 180px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 10px; border: 1px solid var(--mbg-border); cursor: pointer; }
     .thumb { width: 54px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 8px; border: 1px solid var(--mbg-border); cursor: pointer; }
 
-    /* Kotak 3:4 khusus modal Verifikasi absen masuk */
     .verif-square-box {
       width: 100%;
       aspect-ratio: 3 / 4;
@@ -2339,10 +2338,12 @@
     }
 
     $('dashNama').innerHTML = `<span>${escapeHtml(user.nama)}</span>${VERIFIED_BADGE_SVG}`;
-    const shiftDisplay = String(sched.label || '')
-      .replace(/\s*-\s*\d+\s*Jam\s*\)$/i, '')
-      .replace(/\s*\(\d+\s*Jam\)$/i, '')
-      .replace(/\s*\(\d{1,2}:\d{2}\s*WIB(?:\s*-\s*\d+\s*Jam)?\)/gi, '')
+    const rawShift = String(sched.label || user.shiftLabel || getCleanDivisionName(user) || '');
+    const shiftDisplay = rawShift
+      .replace(/\s*\(\s*\d{1,2}:\d{2}\s*(?:WIB|WITA|WIT)?\s*\)?/gi, '')
+      .replace(/\s*-\s*\d+\s*Jam\s*\)?/gi, '')
+      .replace(/\s*\(\s*\d+\s*Jam\s*\)?/gi, '')
+      .replace(/\s+/g, ' ')
       .trim();
     $('dashShift').textContent = shiftDisplay || getCleanDivisionName(user);
     $('dashMasuk').textContent = user.masuk || '00:00:00';
