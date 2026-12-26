@@ -85,12 +85,24 @@
       justify-content: center;
       width: 34px;
       height: 30px;
+      padding: 0;
       border-radius: 999px;
       border: 1px solid var(--mbg-border);
       background: #f1f5f9;
       color: #64748b;
-      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+      cursor: pointer;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.1s ease;
       flex-shrink: 0;
+    }
+    .cloud-status-icon:hover:not(:disabled) {
+      filter: brightness(0.96);
+    }
+    .cloud-status-icon:active:not(:disabled) {
+      transform: scale(0.94);
+    }
+    .cloud-status-icon:focus-visible {
+      outline: 2px solid var(--mbg-navy-2);
+      outline-offset: 2px;
     }
     .cloud-status-icon svg {
       width: 20px;
@@ -198,7 +210,6 @@
     }
     .order-slots-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .order-slots-title { font-size: var(--fs-sm); font-weight: 800; color: var(--mbg-navy); }
-    .order-slots-sub { font-size: var(--fs-xs); color: var(--mbg-muted); }
     .order-slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
     .order-slot-item { background: #fff; border: 1px solid var(--mbg-border); border-radius: 8px; padding: 8px 10px; }
     .order-slot-item.is-custom-slot { border-color: var(--mbg-gold); background: var(--mbg-gold-soft); }
@@ -552,12 +563,12 @@
       <div class="admin-nav-inner">
         <div class="admin-nav-brand">
           <span class="admin-nav-title">Dashboard Admin</span>
-          <span id="cloudSyncPill" class="cloud-status-icon is-online" title="Cloud: Siap" aria-label="Status Cloud">
+          <button type="button" id="cloudSyncPill" class="cloud-status-icon is-online" title="Cloud: Siap (Klik untuk sinkronkan manual)" aria-label="Sinkronkan Cloud Sekarang" onclick="triggerManualCloudSync()">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.8 8.6 4.2 4.2 0 0 0 6.5 19Z" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
               <path class="cloud-sync-arrow" d="M12 10.6a2.9 2.9 0 0 1 2.7 1.9m0 0h-1.8m1.8 0v-1.8M12 16.4a2.9 2.9 0 0 1-2.7-1.9m0 0h1.8m-1.8 0v1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-          </span>
+          </button>
         </div>
         <button type="button" class="menu-toggle" aria-label="Buka menu navigasi" aria-expanded="false" aria-controls="navDropdown">
           <span></span><span></span><span></span>
@@ -566,7 +577,6 @@
       <nav id="navDropdown" class="nav-dropdown" aria-label="Menu utama">
         <ul class="nav-list">
           <li><a href="#prioritas" data-admin-action="prioritas">Urutan Kolom Prioritas</a></li>
-          <li><a href="#sync" data-admin-action="sync">Sinkronkan Cloud Sekarang</a></li>
           <li><a href="#pengaturan" data-admin-action="pengaturan">Pengaturan Admin</a></li>
           <li><a href="#logout" data-admin-action="logout" class="nav-logout">Logout</a></li>
         </ul>
@@ -606,7 +616,6 @@
         <div class="order-slots-head">
           <div>
             <div class="order-slots-title">Urutan Tabel Database (Kolom Prioritas Bisa Dihapus &amp; Ditata Ulang)</div>
-            <div class="order-slots-sub" id="orderSlotsSummary">Default: KETUA &rarr; AKUNTANSI &rarr; AHLI GIZI &rarr; ASLAP &rarr; ADMIN &rarr; CHEFF &rarr; PERSIAPAN &rarr; KITCHEN &rarr; CEO &rarr; GUDANG &rarr; KEBERSIHAN &rarr; Driver &rarr; Co Driver &rarr; KEAMANAN</div>
           </div>
           <div class="order-slots-actions">
             <button class="btn-outline btn-sm" type="button" onclick="tambahSlotPrioritas()">+ Tambah Kolom</button>
@@ -900,6 +909,7 @@
 
   const CLOUD_POLL_INTERVAL_MS = 12000;
   const CLOUD_PUSH_COOLDOWN_MS = 5000;
+  const MANUAL_SYNC_COOLDOWN_MS = 2500;
 
   const DEFAULT_ADMIN_ID = "Admin";
   const DEFAULT_ADMIN_PIN = "1234";
@@ -938,6 +948,7 @@
   let pendingExportFormat = 'PDF';
   let isSyncingCloud = false;
   let lastCloudPushAt = 0;
+  let lastManualSyncAt = 0;
   let cloudPollTimer = null;
   let pendingFullFotoData = undefined;
   let pendingAbsenPhotoData = null;
@@ -970,21 +981,21 @@
     KITCHEN:    { name: 'Kitchen',           start: '01:00', workHours: 8,  isSecurity: false, isCustom: false },
     PACKING:    { name: 'Packing',           start: '04:00', workHours: 8,  isSecurity: false, isCustom: false },
     CEO:        { name: 'C.E.O',             start: '13:00', workHours: 8,  isSecurity: false, isCustom: false },
-    GUDANG:     { name: 'Gudang',            start: '16:00', workHours: 8,  isSecurity: false, isCustom: false },
-    KEBERSIHAN: { name: 'Kebersihan',        start: '07:00', workHours: 8,  isSecurity: false, isCustom: false },
     DISTRIBUSI: { name: 'Driver',            start: '07:00', workHours: 8,  isSecurity: false, isCustom: false },
     CO_DRIVER:  { name: 'Co Driver',         start: '07:00', workHours: 8,  isSecurity: false, isCustom: false },
+    GUDANG:     { name: 'Gudang',            start: '16:00', workHours: 8,  isSecurity: false, isCustom: false },
+    KEBERSIHAN: { name: 'Kebersihan',        start: '07:00', workHours: 8,  isSecurity: false, isCustom: false },
     KEAMANAN:   { name: 'Keamanan',          start: '08:00', nightStart: '20:00', workHours: 12, isSecurity: true, isCustom: false }
   };
 
   const DEFAULT_12_COLUMN_ORDER = [
     'KETUA', 'AKUNTANSI', 'AHLI_GIZI', 'ASLAP', 'ADMIN', 'CHEFF',
-    'PERSIAPAN', 'KITCHEN', 'CEO', 'GUDANG', 'KEBERSIHAN', 'DISTRIBUSI', 'CO_DRIVER', 'KEAMANAN'
+    'PERSIAPAN', 'KITCHEN', 'CEO', 'DISTRIBUSI', 'CO_DRIVER', 'GUDANG', 'KEBERSIHAN', 'KEAMANAN'
   ];
 
   const DEFAULT_DIVISION_ORDER = {
     KETUA: 1, AKUNTANSI: 2, AHLI_GIZI: 3, ASLAP: 4, ADMIN: 5, CHEFF: 6,
-    PERSIAPAN: 7, KITCHEN: 8, CEO: 9, GUDANG: 10, KEBERSIHAN: 11, DISTRIBUSI: 12, CO_DRIVER: 13, KEAMANAN: 14, PACKING: 15
+    PERSIAPAN: 7, KITCHEN: 8, CEO: 9, DISTRIBUSI: 10, CO_DRIVER: 11, GUDANG: 12, KEBERSIHAN: 13, KEAMANAN: 14, PACKING: 15
   };
 
   const VERIFIED_BADGE_SVG = `<span class="verified-badge" title="Akun Relawan Terverifikasi" aria-label="Akun Terverifikasi"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1.6l2.35 1.85 2.98-.32.89 2.86 2.75 1.2-.32 2.98L22.4 12l-1.85 2.35.32 2.98-2.75 1.2-.89 2.86-2.98-.32L12 22.4l-2.35-1.85-2.98.32-.89-2.86-2.75-1.2.32-2.98L1.6 12l1.85-2.35-.32-2.98 2.75-1.2.89-2.86 2.98.32L12 1.6Z" fill="#1d9bf0"/><path d="M7.7 12.2l2.9 2.9 6.1-6.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
@@ -999,8 +1010,8 @@
     if (!pill) return;
 
     const label = String(text || 'Cloud: Siap');
-    pill.setAttribute('title', label);
-    pill.setAttribute('aria-label', label);
+    pill.setAttribute('title', `${label} (Klik untuk sinkronkan manual)`);
+    pill.setAttribute('aria-label', `Sinkronkan Cloud Sekarang - ${label}`);
 
     pill.classList.remove('is-online', 'is-syncing', 'is-offline');
 
@@ -1012,6 +1023,26 @@
     } else {
       pill.classList.add('is-online');
     }
+    pill.disabled = isSyncingCloud;
+  }
+
+  async function triggerManualCloudSync() {
+    if (isSyncingCloud) {
+      showToast("Sinkronisasi cloud sedang berjalan...");
+      return;
+    }
+    const now = Date.now();
+    if (now - lastManualSyncAt < MANUAL_SYNC_COOLDOWN_MS) {
+      showToast("Tunggu sebentar sebelum sinkronkan ulang.");
+      return;
+    }
+    lastManualSyncAt = now;
+    if (!hasCloudApi()) {
+      showToast("URL Cloud belum dikonfigurasi.");
+      return;
+    }
+    await flushPendingMetaQueue();
+    await pullFromCloud(true, { bypassCooldown: true });
   }
 
   function saveSession(role, userId = null) {
@@ -1102,7 +1133,6 @@
         const action = link.dataset.adminAction;
         closeAdminNavMenu();
         if (action === 'prioritas') toggleOrderSlotsPanel();
-        else if (action === 'sync') { flushPendingMetaQueue(); pullFromCloud(true); }
         else if (action === 'pengaturan') bukaModalPengaturanAdmin();
         else if (action === 'logout') logout();
       });
@@ -1191,10 +1221,7 @@
       sel.value = DIVISION_SCHEDULES[val] ? val : (entries[0]?.[0] || '');
     }
     const summaryEl = $('orderSlotsSummary');
-    if (summaryEl) {
-      if (!slots.length) summaryEl.textContent = 'Tidak ada kolom prioritas aktif (tabel mengikuti urutan default otomatis).';
-      else summaryEl.textContent = `Urutan aktif (${slots.length} kolom): ${slots.map(code => DIVISION_SCHEDULES[code]?.name || code).join(' \u2192 ')}`;
-    }
+    if (summaryEl) summaryEl.textContent = '';
   }
 
   function hapusSlotPrioritas(index) {
@@ -1234,7 +1261,7 @@
     const base = [...DEFAULT_12_COLUMN_ORDER, ...customCodes.filter(c => !DEFAULT_12_COLUMN_ORDER.includes(c))];
     saveOrderSlots12(base);
     renderAdminTable();
-    showToast("Urutan kolom dikembalikan ke default (termasuk Driver, Co Driver & Keamanan).");
+    showToast("Urutan kolom dikembalikan ke default.");
   }
 
   function buildSchedulesObject(source, deletedCodes = getDeletedDivisions()) {
@@ -1539,9 +1566,9 @@
     setPendingMetaQueue(remaining);
   }
 
-  async function pullFromCloud(showNotice = false) {
+  async function pullFromCloud(showNotice = false, opts = {}) {
     if (!hasCloudApi() || isSyncingCloud) return;
-    if (Date.now() - lastCloudPushAt < CLOUD_PUSH_COOLDOWN_MS) return;
+    if (!opts.bypassCooldown && Date.now() - lastCloudPushAt < CLOUD_PUSH_COOLDOWN_MS) return;
     isSyncingCloud = true;
     setCloudPill('Cloud: Sinkron...', false);
     try {
@@ -1600,6 +1627,7 @@
       setCloudPill('Cloud: Offline', true);
     } finally {
       isSyncingCloud = false;
+      setCloudPill($('cloudSyncPill')?.getAttribute('title') || 'Cloud: Siap', getPendingMetaQueue().length > 0);
     }
   }
 
