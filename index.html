@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Portal Absensi Relawan - SPPG Pandeglang Majasari Saruni 2</title>
-  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script>
   <style>
     :root {
       --mbg-navy: #071e49;
@@ -663,7 +663,7 @@
             <span class="export-meta"><span class="export-title">EXCEL</span><span class="export-sub">rekap_absensi.xls</span></span>
           </button>
 
-          <button class="btn-xlsx btn-export" type="button" onclick="bukaModalExport('XLSX')" title="Pilih ukuran kertas &amp; unduh rekap_absensi.xlsx">
+          <button class="btn-xlsx btn-export" type="button" onclick="bukaModalExport('XLSX')" title="Pilih ukuran kertas &amp; unduh rekap_absensi.xlsx dengan foto 3:4">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6 2h8l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1.6"/>
               <path d="M14 2v5h5" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
@@ -2676,7 +2676,7 @@
     return [i + 1, u.nama, u.email, sched.label, `${sched.start} (${getRentang(sched.start)})`, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status, u.catatan || ''];
   });
 
-  // === PATCH EXPORT FOTO 3:4 (PDF & EXCEL) ===
+  // === PATCH EXPORT FOTO 3:4 (PDF, XLS & XLSX) ===
   function canvasToJpegDataUrl(canvas, quality = 0.74) {
     try {
       const out = canvas.toDataURL('image/jpeg', quality);
@@ -2851,63 +2851,125 @@
       const resolvedRows = await resolveRowsWithPhotos(baseRows);
       exportExcelXLS(cfg, resolvedRows);
     } else if (pendingExportFormat === 'XLSX') {
-      showToast("Menyiapkan file Excel (.xlsx)...");
-      exportExcelXLSX(cfg, baseRows);
+      showToast("Menyiapkan foto 3:4 & file Excel (.xlsx)...");
+      const resolvedRows = await resolveRowsWithPhotos(baseRows);
+      await exportExcelXLSX(cfg, resolvedRows);
     } else {
       exportCSV(cfg, baseRows);
     }
   }
 
-  function exportExcelXLSX(cfg = getExportPaperConfig(), rows = buildRows()) {
+  async function exportExcelXLSX(cfg = getExportPaperConfig(), rows = buildRows()) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap .XLSX.");
-    if (typeof XLSX === 'undefined') {
-      return showToast("Library XLSX belum termuat. Periksa koneksi internet.");
+    if (typeof ExcelJS === 'undefined') {
+      return showToast("Library ExcelJS belum termuat. Periksa koneksi internet.");
     }
 
+    const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-'))
+      ? rows
+      : await resolveRowsWithPhotos(rows);
+
     const { tanggal, jam } = getWIBParts();
-    const { maxNameLen } = getDynamicColumnWeights(rows);
-    const headers = [
-      'No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi',
-      'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (Link/Data)', 'Area Lokasi',
-      'Koordinat', 'Status', 'Catatan'
-    ];
+    const { maxNameLen } = getDynamicColumnWeights(resolvedRows);
 
-    const aoa = [
-      ['REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2'],
-      [`Dicetak: ${tanggal} ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Max Nama: ${maxNameLen} char`],
-      headers,
-      ...rows.map(r => [
-        r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7],
-        r[8] || '-', r[9] || '-', r[10] || '-', r[11] || 'Belum Hadir', r[12] || ''
-      ])
-    ];
-
-    const ws = XLSX.utils.aoa_to_sheet(aoa);
-    ws['!merges'] = [
-      { s: { r: 0, c: 0 }, e: { r: 0, c: 12 } },
-      { s: { r: 1, c: 0 }, e: { r: 1, c: 12 } }
-    ];
-
-    ws['!cols'] = headers.map((h, ci) => {
-      const maxLen = Math.max(
-        h.length,
-        ...rows.map(r => String(r[ci] ?? '').length)
-      );
-      const cap = ci === 8 ? 36 : (ci === 1 ? 42 : 34);
-      return { wch: Math.min(Math.max(maxLen + 3, 10), cap) };
+    const wb = new ExcelJS.Workbook();
+    const ws = wb.addWorksheet('Rekap_Absensi', {
+      pageSetup: {
+        paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)),
+        orientation: cfg.isLandscape ? 'landscape' : 'portrait',
+        fitToPage: true,
+        fitToWidth: 1,
+        fitToHeight: 0
+      }
     });
 
-    ws['!pageSetup'] = {
-      paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)),
-      orientation: cfg.isLandscape ? 'landscape' : 'portrait'
-    };
+    ws.mergeCells('A1:M1');
+    const titleCell = ws.getCell('A1');
+    titleCell.value = 'REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2';
+    titleCell.font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } };
+    titleCell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF071E49' } };
+    titleCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(1).height = 28;
 
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, 'Rekap_Absensi');
+    ws.mergeCells('A2:M2');
+    const subCell = ws.getCell('A2');
+    subCell.value = `Dicetak: ${tanggal} ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Max Nama: ${maxNameLen} char`;
+    subCell.alignment = { horizontal: 'center', vertical: 'middle' };
+    ws.getRow(2).height = 20;
 
+    const headers = [
+      'No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi',
+      'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area Lokasi',
+      'Koordinat', 'Status', 'Catatan'
+    ];
+    const headerRow = ws.addRow(headers);
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
+    headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
+    headerRow.height = 24;
+    headerRow.eachCell(cell => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF071E49' } };
+      cell.border = {
+        top: { style: 'thin', color: { argb: 'FFB5C3D6' } },
+        bottom: { style: 'thin', color: { argb: 'FFB5C3D6' } },
+        left: { style: 'thin', color: { argb: 'FFB5C3D6' } },
+        right: { style: 'thin', color: { argb: 'FFB5C3D6' } }
+      };
+    });
+
+    const nameColWidth = Math.min(44, Math.max(24, maxNameLen + 4));
+    const colWidths = [6, nameColWidth, 26, 24, 22, 12, 12, 12, 14, 24, 20, 15, 22];
+    colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+
+    resolvedRows.forEach((r, idx) => {
+      const rowNum = idx + 4;
+      const rowValues = [
+        r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7],
+        '', r[9] || '-', r[10] || '-', r[11] || 'Belum Hadir', r[12] || ''
+      ];
+      const row = ws.addRow(rowValues);
+      row.height = 68;
+      row.alignment = { vertical: 'middle', wrapText: true };
+
+      const status = r[11];
+      const bgArgb = status === 'Tepat Waktu' ? 'FFE6F4EC' : status === 'Terlambat' ? 'FFFDECEA' : 'FFFFFFFF';
+      const statusColor = status === 'Tepat Waktu' ? 'FF1B7A43' : status === 'Terlambat' ? 'FFC62828' : 'FF56677D';
+      row.eachCell((cell, colNumber) => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
+        cell.alignment = {
+          horizontal: (colNumber === 2 || colNumber === 3 || colNumber === 10) ? 'left' : 'center',
+          vertical: 'middle',
+          wrapText: true
+        };
+        if (colNumber === 12) cell.font = { bold: true, color: { argb: statusColor } };
+        cell.border = {
+          top: { style: 'thin', color: { argb: 'FFB5C3D6' } },
+          bottom: { style: 'thin', color: { argb: 'FFB5C3D6' } },
+          left: { style: 'thin', color: { argb: 'FFB5C3D6' } },
+          right: { style: 'thin', color: { argb: 'FFB5C3D6' } }
+        };
+      });
+
+      const photoData = r[8];
+      if (typeof photoData === 'string' && photoData.startsWith('data:image/jpeg;base64,')) {
+        const base64Clean = photoData.split(',')[1];
+        const imageId = wb.addImage({ base64: base64Clean, extension: 'jpeg' });
+        ws.addImage(imageId, {
+          tl: { col: 8.12, row: rowNum - 0.92 },
+          ext: { width: 54, height: 72 }
+        });
+      } else {
+        ws.getCell(rowNum, 9).value = '-';
+      }
+    });
+
+    const buffer = await wb.xlsx.writeBuffer();
     const stamp = new Date().toISOString().slice(0, 10);
-    XLSX.writeFile(wb, `rekap_absensi_${cfg.paperKey.toLowerCase()}_${stamp}.xlsx`);
-    showToast(`Excel .XLSX (${cfg.paperLabel}) berhasil diunduh.`);
+    downloadBlob(
+      buffer,
+      `rekap_absensi_${cfg.paperKey.toLowerCase()}_${stamp}.xlsx`,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    );
+    showToast(`Excel .XLSX (${cfg.paperLabel}) dengan foto 3:4 berhasil diunduh.`);
   }
 
   function exportCSV(cfg = getExportPaperConfig(), rows = buildRows()) {
