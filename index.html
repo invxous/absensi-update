@@ -65,7 +65,6 @@
       box-shadow: var(--shadow-card);
     }
 
-    /* Mode Auth Baru (Persis 2 Screenshot) */
     .container.auth-mode {
       max-width: 430px;
       padding: 0;
@@ -491,7 +490,7 @@
     <div id="authViewport" class="auth-shell-viewport">
       <div id="authTrack" class="auth-shell-track">
 
-        <!-- PANEL 1: LOGIN RELAWAN (PERSIS SCREENSHOT 2) -->
+        <!-- PANEL 1: LOGIN RELAWAN -->
         <section id="formLogin" class="auth-pane" aria-label="Login Relawan">
           <header class="brand-header">
             <div class="logo-wrap">
@@ -543,7 +542,7 @@
           </div>
         </section>
 
-        <!-- PANEL 2: PORTAL ADMIN (PERSIS SCREENSHOT 1) -->
+        <!-- PANEL 2: PORTAL ADMIN -->
         <section id="formAdminLogin" class="auth-pane is-hidden-pane" aria-label="Portal Admin">
           <header class="brand-header">
             <div class="logo-wrap">
@@ -604,7 +603,7 @@
     </div>
   </div>
 
-  <!-- DASHBOARD RELAWAN (UTUH) -->
+  <!-- DASHBOARD RELAWAN -->
   <div id="userDashboard" class="card hidden">
     <div id="dashNama" class="verified-name"></div>
     <div class="status-box">
@@ -662,7 +661,7 @@
     </div>
   </div>
 
-  <!-- DASHBOARD ADMIN (UTUH) -->
+  <!-- DASHBOARD ADMIN -->
   <div id="adminDashboard" class="hidden">
     <div id="adminNavHeader" class="admin-nav-header">
       <div class="admin-nav-inner">
@@ -800,7 +799,7 @@
   </div>
 </div>
 
-<!-- SEMUA MODAL (UTUH) -->
+<!-- SEMUA MODAL -->
 <div id="modalExportOptions" class="modal-backdrop hidden">
   <div class="modal-card" style="text-align:left;">
     <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Pengaturan Kertas &amp; Unduh (<span id="exportFormatLabel">PDF</span>)</h3>
@@ -1943,6 +1942,8 @@
   const hitungDurasi = (m, p) => { const a = parseSeconds(m), b = parseSeconds(p); return (a === null || b === null) ? '00:00:00' : toHMS((b - a + 86400) % 86400); };
   const peerLabel = peer => getSchedule(peer).code === 'PAGI' ? 'Pagi' : 'Malam';
 
+  const getUsers = () => { try { const parsed = JSON.parse(safeStorageGet(USERS_STORAGE_KEY, '[]') || '[]'); return Array.isArray(parsed) ? parsed : []; } catch { return []; } };
+
   function updateLoginLockUI() {
     const email = ($('loginEmail')?.value || '').trim().toLowerCase(), users = getUsers(), user = email && users.find(u => String(u.email || '').trim().toLowerCase() === email);
     if (!user) { $('loginLockAlert')?.classList.add('hidden'); if ($('btnLoginRelawan')) $('btnLoginRelawan').disabled = false; return; }
@@ -1973,6 +1974,8 @@
     if ($('clockAdmin')) $('clockAdmin').textContent = `${tanggal} • ${jam} WIB`;
     updateLoginLockUI(); updateUserDashLockUI();
   }
+
+  // Inisialisasi setelah getUsers terdefinisi agar tidak memicu ReferenceError
   setInterval(updateClock, 1000); updateClock();
   syncDivisionSelectOptions(); syncSecuritySelectLabels(); syncOrderSlots12UI();
   setPendingMetaQueue(getPendingMetaQueue());
@@ -1991,7 +1994,6 @@
   window.addEventListener('storage', e => { if (e.key === DIVISION_SCHEDULES_KEY || e.key === DELETED_DIVISIONS_KEY || e.key === ADMIN_ORDER_SLOTS_KEY || e.key === USERS_STORAGE_KEY) applyRealtimeStorageSync(""); });
   if (syncChannel) syncChannel.onmessage = ev => { if (['schedules_updated', 'order_slots_updated', 'users_updated'].includes(ev?.data?.type)) applyRealtimeStorageSync(""); };
 
-  const getUsers = () => { try { const parsed = JSON.parse(safeStorageGet(USERS_STORAGE_KEY, '[]') || '[]'); return Array.isArray(parsed) ? parsed : []; } catch { return []; } };
   function saveUsers(users, opts = {}) {
     syncSecurityShifts(users);
     if (!safeStorageSet(USERS_STORAGE_KEY, JSON.stringify(users))) { showToast("Penyimpanan lokal penuh. Lakukan Atur ulang.", "error"); return false; }
@@ -2357,7 +2359,6 @@
       auth.classList.remove('hidden');
     }
 
-    // Matikan overlay loading (#globalLoading dan id/class umum) tanpa mengunci display inline
     document.querySelectorAll('[id*="loading" i], [class*="loading-overlay" i], [id*="loader" i]').forEach(el => {
       if (el === auth || auth?.contains(el)) return;
       el.classList.add('hidden');
@@ -2383,7 +2384,6 @@
     forceShowLogin('Promise: ' + (e.reason?.message || e.reason || 'rejected'));
   });
 
-  // Paksa lepas loading maksimal 1.5 detik setelah DOM siap
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', () => setTimeout(() => forceShowLogin(''), 1500));
   } else {
