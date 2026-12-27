@@ -60,7 +60,65 @@
       border: 1px solid var(--mbg-border);
       box-shadow: var(--shadow-card);
     }
-    .container.auth-mode { max-width: 540px; }
+
+    /* Tampilan awal masuk (auth-mode) lebih bersih & profesional */
+    .container.auth-mode {
+      max-width: 480px;
+      border-radius: 20px;
+      background: linear-gradient(180deg, #ffffff 0%, #fbfcfe 100%);
+      border: 1px solid var(--mbg-border);
+      box-shadow: 0 20px 46px rgba(7, 30, 73, 0.12);
+    }
+
+    .container.auth-mode header.app-top-header {
+      padding: 6px 0 16px;
+      margin-bottom: 18px;
+      border-bottom: 1px solid #e3eaf2;
+    }
+
+    .container.auth-mode #authSection > .card {
+      background: #ffffff;
+      border: 1px solid #dce5f0;
+      border-top: 4px solid var(--mbg-navy);
+      border-radius: 16px;
+      box-shadow: 0 8px 24px rgba(7, 30, 73, 0.06);
+    }
+
+    .container.auth-mode #formLogin h2 {
+      font-size: clamp(18px, 1.5vw, 22px);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .container.auth-mode .login-unit-subtitle {
+      color: #8b6a24;
+      font-size: 11.5px;
+      letter-spacing: 0.08em;
+    }
+
+    .container.auth-mode #loginEmail {
+      border-radius: 10px;
+      border: 1.5px solid #c9d5e3;
+      padding: 12px 14px;
+      background: #f9fbfe;
+    }
+
+    .container.auth-mode #loginEmail:focus {
+      background: #ffffff;
+      border-color: var(--mbg-navy);
+      box-shadow: 0 0 0 4px rgba(7, 30, 73, 0.1);
+    }
+
+    .container.auth-mode #btnLoginRelawan {
+      border-radius: 10px;
+      padding: 12px 16px;
+      letter-spacing: 0.02em;
+      box-shadow: 0 8px 18px rgba(7, 30, 73, 0.2);
+    }
+
+    .container.auth-mode .swipe-dot.active {
+      background: linear-gradient(90deg, var(--mbg-navy) 0%, var(--mbg-gold) 100%);
+    }
 
     header.app-top-header { display: grid; justify-items: center; gap: 6px; padding: 8px 0 16px; margin-bottom: 20px; border-bottom: 1px solid var(--mbg-border); }
     .logo-bgn-wrap { width: 76px; height: 76px; display: flex; align-items: center; justify-content: center; }
@@ -213,7 +271,7 @@
     .lock-alert .lock-title { font-weight: 800; font-size: var(--fs-base); margin-bottom: 4px; }
     .lock-alert .countdown-red { font-size: clamp(18px, 2vw, 22px); font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums; margin: 6px 0; }
 
-    .auth-viewport { position: relative; overflow: hidden; width: 100%; touch-action: pan-y; user-select: none; }
+    .auth-viewport { position: relative; overflow: hidden; width: 100%; touch-action: pan-y; user-select: none; padding: 4px 2px 10px; }
     .auth-viewport input { user-select: text; }
     .auth-track { display: flex; width: 200%; transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1); }
     .auth-track.dragging { transition: none; }
@@ -224,7 +282,7 @@
     .swipe-footer { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--mbg-border); display: flex; flex-direction: column; align-items: center; gap: 8px; }
     .swipe-dots { display: flex; gap: 8px; }
     .swipe-dot { width: 24px; height: 6px; border-radius: 999px; background: #c5d1df; }
-    .swipe-dot.active { width: 40px; background: var(--mbg-navy); }
+    .swipe-dot.active { width: 40px; background: linear-gradient(90deg, var(--mbg-navy) 0%, var(--mbg-gold) 100%); }
     .swipe-hint { font-size: var(--fs-xs); font-weight: 600; color: var(--mbg-muted); }
 
     .hidden { display: none !important; }
@@ -243,8 +301,49 @@
     @media (max-width: 600px) { .admin-toolbar { grid-template-columns: 1fr; } }
     .admin-toolbar input, .admin-toolbar select { margin-bottom: 0; }
 
-    .admin-login-box { border-top: 4px solid var(--mbg-gold); background: #f2f6fb; padding: 16px; border-radius: var(--radius-md); }
-    .admin-badge-top { display: inline-block; background: var(--mbg-navy); color: var(--mbg-gold); border: 1px solid var(--mbg-gold); font-size: var(--fs-xs); padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; font-weight: 700; }
+    /* Panel login admin (selaras dengan auth-mode) */
+    #formAdminLogin.admin-login-box {
+      background: linear-gradient(180deg, #ffffff 0%, #f5f8fc 100%);
+      border: 1px solid #d5dfeb;
+      border-top: 4px solid var(--mbg-gold);
+      border-radius: 16px;
+      padding: 22px 20px;
+      box-shadow: 0 10px 26px rgba(7, 30, 73, 0.08);
+    }
+
+    #formAdminLogin .admin-badge-top {
+      display: inline-block;
+      background: var(--mbg-navy);
+      color: var(--mbg-gold);
+      border: 1px solid rgba(209, 176, 108, 0.65);
+      font-size: var(--fs-xs);
+      border-radius: 999px;
+      margin-bottom: 6px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      padding: 4px 12px;
+    }
+
+    #formAdminLogin input {
+      border-radius: 10px;
+      border: 1.5px solid #c6d3e2;
+      background: #ffffff;
+      padding: 11px 13px;
+    }
+
+    #formAdminLogin input:focus {
+      border-color: var(--mbg-navy);
+      box-shadow: 0 0 0 4px rgba(7, 30, 73, 0.1);
+    }
+
+    #formAdminLogin .btn-dark {
+      border-radius: 10px;
+      padding: 12px 16px;
+      background: linear-gradient(135deg, var(--mbg-navy) 0%, var(--mbg-navy-2) 100%);
+      color: #ffffff;
+      border: 1px solid rgba(209, 176, 108, 0.55);
+      box-shadow: 0 8px 18px rgba(7, 30, 73, 0.22);
+    }
 
     .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 14px 0 18px; }
     .stat-card { padding: 14px; border-radius: var(--radius-md); border: 1px solid var(--mbg-border); background: var(--mbg-surface); text-align: center; font-size: var(--fs-sm); }
