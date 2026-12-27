@@ -33,13 +33,17 @@
 
     * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif; }
 
+    html, body {
+      min-height: 100dvh;
+      width: 100%;
+      margin: 0;
+    }
+
     body {
       background: radial-gradient(circle at top, #f4f7fb 0%, var(--mbg-bg) 100%);
-      margin: 0;
       padding: clamp(10px, 2.5vw, 24px);
       color: var(--mbg-text);
       font-size: var(--fs-base);
-      min-height: 100dvh;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -94,45 +98,15 @@
       transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.1s ease;
       flex-shrink: 0;
     }
-    .cloud-status-icon:hover:not(:disabled) {
-      filter: brightness(0.96);
-    }
-    .cloud-status-icon:active:not(:disabled) {
-      transform: scale(0.94);
-    }
-    .cloud-status-icon:focus-visible {
-      outline: 2px solid var(--mbg-navy-2);
-      outline-offset: 2px;
-    }
-    .cloud-status-icon svg {
-      width: 20px;
-      height: 20px;
-      display: block;
-    }
-    .cloud-status-icon.is-online {
-      color: #15803d;
-      background: #dcfce7;
-      border-color: #86efac;
-    }
-    .cloud-status-icon.is-syncing {
-      color: #a16207;
-      background: #fef9c3;
-      border-color: #fde047;
-      animation: cloudPulse 1.15s ease-in-out infinite;
-    }
-    .cloud-status-icon.is-syncing .cloud-sync-arrow {
-      transform-origin: 12px 13.5px;
-      animation: cloudSpin 0.9s linear infinite;
-    }
-    .cloud-status-icon.is-offline {
-      color: #b91c1c;
-      background: #fee2e2;
-      border-color: #fca5a5;
-    }
-    @keyframes cloudSpin {
-      from { transform: rotate(0deg); }
-      to { transform: rotate(360deg); }
-    }
+    .cloud-status-icon:hover:not(:disabled) { filter: brightness(0.96); }
+    .cloud-status-icon:active:not(:disabled) { transform: scale(0.94); }
+    .cloud-status-icon:focus-visible { outline: 2px solid var(--mbg-navy-2); outline-offset: 2px; }
+    .cloud-status-icon svg { width: 20px; height: 20px; display: block; }
+    .cloud-status-icon.is-online { color: #15803d; background: #dcfce7; border-color: #86efac; }
+    .cloud-status-icon.is-syncing { color: #a16207; background: #fef9c3; border-color: #fde047; animation: cloudPulse 1.15s ease-in-out infinite; }
+    .cloud-status-icon.is-syncing .cloud-sync-arrow { transform-origin: 12px 13.5px; animation: cloudSpin 0.9s linear infinite; }
+    .cloud-status-icon.is-offline { color: #b91c1c; background: #fee2e2; border-color: #fca5a5; }
+    @keyframes cloudSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
     @keyframes cloudPulse {
       0%, 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0.35); }
       50% { box-shadow: 0 0 0 4px rgba(234, 179, 8, 0.12); }
@@ -160,21 +134,10 @@
     .card h2 { margin: 0 0 6px; font-size: var(--fs-heading); color: var(--mbg-navy); text-align: center; }
 
     .verified-name {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      width: 100%;
-      margin: 0 0 10px;
-      font-size: var(--fs-heading);
-      font-weight: 800;
-      color: var(--mbg-navy);
-      text-align: center;
-      line-height: 1.3;
+      display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 0 0 10px;
+      font-size: var(--fs-heading); font-weight: 800; color: var(--mbg-navy); text-align: center; line-height: 1.3;
     }
-    .verified-name > span:first-child {
-      padding-left: 28px;
-    }
+    .verified-name > span:first-child { padding-left: 28px; }
     .verified-badge { width: 22px; height: 22px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
     .verified-badge svg { width: 100%; height: 100%; display: block; }
 
@@ -204,10 +167,7 @@
     .btn-sm { width: auto; padding: 6px 9px; font-size: var(--fs-xs); white-space: nowrap; }
     .action-btns { display: inline-flex; gap: 5px; flex-wrap: nowrap; justify-content: center; align-items: center; }
 
-    .order-slots-card {
-      background: var(--mbg-surface); border: 1px solid var(--mbg-border); border-left: 4px solid var(--mbg-navy);
-      border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 12px;
-    }
+    .order-slots-card { background: var(--mbg-surface); border: 1px solid var(--mbg-border); border-left: 4px solid var(--mbg-navy); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 12px; }
     .order-slots-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
     .order-slots-title { font-size: var(--fs-sm); font-weight: 800; color: var(--mbg-navy); }
     .order-slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
@@ -215,16 +175,10 @@
     .order-slot-item.is-custom-slot { border-color: var(--mbg-gold); background: var(--mbg-gold-soft); }
     .order-slot-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
     .order-slot-head label { margin-bottom: 0; font-size: var(--fs-xs); }
-    .btn-del-slot {
-      width: auto; padding: 1px 6px; font-size: 11px; line-height: 1.2; border-radius: 5px;
-      background: var(--mbg-red-soft); color: var(--mbg-red); border: 1px solid #f0b5b5; flex-shrink: 0;
-    }
+    .btn-del-slot { width: auto; padding: 1px 6px; font-size: 11px; line-height: 1.2; border-radius: 5px; background: var(--mbg-red-soft); color: var(--mbg-red); border: 1px solid #f0b5b5; flex-shrink: 0; }
     .btn-del-slot:hover { background: var(--mbg-red); color: #fff; }
     .order-slot-item select { margin-bottom: 0; padding: 7px 9px; font-size: var(--fs-sm); }
-    .order-slots-empty {
-      grid-column: 1 / -1; text-align: center; font-size: var(--fs-xs); color: var(--mbg-muted);
-      background: #fff; border: 1px dashed var(--mbg-border); border-radius: 8px; padding: 12px;
-    }
+    .order-slots-empty { grid-column: 1 / -1; text-align: center; font-size: var(--fs-xs); color: var(--mbg-muted); background: #fff; border: 1px dashed var(--mbg-border); border-radius: 8px; padding: 12px; }
     .order-slots-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .table-action-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
@@ -255,10 +209,7 @@
 
     .stack-gap > * + * { margin-top: 8px; }
 
-    .lock-alert {
-      background: var(--mbg-red-soft); border: 1.5px solid var(--mbg-red); border-left: 5px solid var(--mbg-red);
-      color: var(--mbg-red); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 18px; font-size: var(--fs-sm); line-height: 1.45; text-align: center;
-    }
+    .lock-alert { background: var(--mbg-red-soft); border: 1.5px solid var(--mbg-red); border-left: 5px solid var(--mbg-red); color: var(--mbg-red); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 18px; font-size: var(--fs-sm); line-height: 1.45; text-align: center; }
     .lock-alert .lock-title { font-weight: 800; font-size: var(--fs-base); margin-bottom: 4px; }
     .lock-alert .countdown-red { font-size: clamp(18px, 2vw, 22px); font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums; margin: 6px 0; }
 
@@ -317,69 +268,21 @@
     .thumb { width: 54px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 8px; border: 1px solid var(--mbg-border); cursor: pointer; }
 
     .verif-square-box {
-      width: 100%;
-      aspect-ratio: 3 / 4;
-      margin: 10px 0 12px;
-      padding: 14px;
-      border: 2px dashed var(--mbg-gold);
-      border-radius: var(--radius-md);
-      background: var(--mbg-surface);
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      overflow: hidden;
+      width: 100%; aspect-ratio: 3 / 4; margin: 10px 0 12px; padding: 14px;
+      border: 2px dashed var(--mbg-gold); border-radius: var(--radius-md); background: var(--mbg-surface);
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; overflow: hidden;
     }
-    .verif-square-box img.preview-sq {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 15%;
-      border-radius: 10px;
-      border: 1px solid var(--mbg-border);
-      cursor: pointer;
-    }
-    .verif-placeholder {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      color: var(--mbg-navy);
-      text-align: center;
-      padding: 8px;
-    }
-    .verif-profile-icon {
-      width: 72px;
-      height: 72px;
-      border-radius: 50%;
-      background: #e6eef8;
-      border: 1.5px solid var(--mbg-navy-2);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      color: var(--mbg-navy);
-    }
-    .verif-profile-icon svg {
-      width: 42px;
-      height: 42px;
-    }
-    .verif-placeholder-text {
-      font-size: var(--fs-base);
-      font-weight: 800;
-      color: var(--mbg-navy);
-      letter-spacing: 0.2px;
-    }
+    .verif-square-box img.preview-sq { width: 100%; height: 100%; object-fit: cover; object-position: center 15%; border-radius: 10px; border: 1px solid var(--mbg-border); cursor: pointer; }
+    .verif-placeholder { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; color: var(--mbg-navy); text-align: center; padding: 8px; }
+    .verif-profile-icon { width: 72px; height: 72px; border-radius: 50%; background: #e6eef8; border: 1.5px solid var(--mbg-navy-2); display: flex; align-items: center; justify-content: center; color: var(--mbg-navy); }
+    .verif-profile-icon svg { width: 42px; height: 42px; }
+    .verif-placeholder-text { font-size: var(--fs-base); font-weight: 800; color: var(--mbg-navy); letter-spacing: 0.2px; }
 
     .modal-backdrop { position: fixed; inset: 0; background: rgba(7, 30, 73, 0.72); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
     .modal-card { background: #fff; max-width: 440px; width: 100%; padding: 22px; border-radius: var(--radius-lg); border-top: 4px solid var(--mbg-gold); text-align: center; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28); max-height: 92vh; overflow-y: auto; }
     .modal-card.modal-wide { max-width: 680px; }
 
-    .export-preview-box {
-      background: var(--mbg-surface); border: 1px solid var(--mbg-border); border-radius: 8px;
-      padding: 10px 12px; margin-bottom: 14px; font-size: var(--fs-xs); color: var(--mbg-navy); line-height: 1.5;
-    }
+    .export-preview-box { background: var(--mbg-surface); border: 1px solid var(--mbg-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: var(--fs-xs); color: var(--mbg-navy); line-height: 1.5; }
 
     .sched-grid { display: grid; gap: 10px; margin-bottom: 14px; }
     .sched-row { display: grid; grid-template-columns: 1fr 118px 98px auto; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--mbg-border); background: var(--mbg-surface); }
@@ -396,10 +299,6 @@
       .sched-row > div:first-child { grid-column: 1 / -1; }
       .two-col-inputs { grid-template-columns: 1fr; }
     }
-
-    .camera-switch { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
-    .camera-switch button { margin: 0; padding: 8px 10px; font-size: var(--fs-sm); background: #e3eaf2; color: var(--mbg-navy); border: 1.5px solid #c5d1df; }
-    .camera-switch button.active { background: var(--mbg-navy); color: var(--mbg-gold-soft); border-color: var(--mbg-gold); }
 
     .gps-info { font-size: var(--fs-sm); background: var(--mbg-gold-soft); border: 1px solid #e4cf9b; padding: 9px 12px; border-radius: 8px; margin: 12px 0; color: var(--mbg-navy); text-align: left; }
 
@@ -420,27 +319,79 @@
     .hadir-table td:nth-child(2) { text-align: left; font-weight: 600; }
 
     .toast {
-      position: fixed;
-      bottom: 20px;
-      left: 50%;
-      transform: translateX(-50%) translateY(20px);
-      background: rgba(71, 85, 105, 0.4);
-      color: #000000;
-      border: 1px solid rgba(15, 23, 42, 0.22);
-      backdrop-filter: blur(6px);
-      -webkit-backdrop-filter: blur(6px);
-      padding: 11px 18px;
-      border-radius: 999px;
-      font-size: var(--fs-sm);
-      font-weight: 700;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 2000;
-      max-width: 92vw;
-      text-align: center;
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
+      background: rgba(71, 85, 105, 0.4); color: #000000; border: 1px solid rgba(15, 23, 42, 0.22);
+      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+      padding: 11px 18px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 700;
+      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 2000; max-width: 92vw; text-align: center;
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Global Loading Overlay (60% transparan penuh layar, spinner & teks tetap bawaan) */
+    .loading-backdrop {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      width: 100dvw;
+      height: 100vh;
+      height: 100dvh;
+      min-width: 100%;
+      min-height: 100%;
+      margin: 0;
+      padding: env(safe-area-inset-top, 16px) env(safe-area-inset-right, 16px) env(safe-area-inset-bottom, 16px) env(safe-area-inset-left, 16px);
+      background: rgba(7, 30, 73, 0.4);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      overscroll-behavior: none;
+      z-index: 3000;
+    }
+
+    .loading-card {
+      width: min(320px, 90vw);
+      background: rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      border: 1px solid rgba(213, 223, 235, 0.4);
+      border-top: 4px solid rgba(209, 176, 108, 0.4);
+      border-radius: var(--radius-lg);
+      padding: 22px 20px;
+      box-shadow: 0 18px 40px rgba(7, 30, 73, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .mbg-spinner {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: 4px solid #dce5f0;
+      border-top-color: var(--mbg-navy);
+      border-right-color: var(--mbg-gold);
+      animation: mbgSpin 0.85s linear infinite;
+    }
+
+    .loading-title {
+      font-size: var(--fs-base);
+      font-weight: 800;
+      color: var(--mbg-navy);
+    }
+
+    .loading-sub {
+      font-size: var(--fs-xs);
+      font-weight: 600;
+      color: var(--mbg-muted);
+      line-height: 1.4;
+    }
+
+    @keyframes mbgSpin { to { transform: rotate(360deg); } }
   </style>
 </head>
 <body>
@@ -902,6 +853,14 @@
   </div>
 </div>
 
+<div id="globalLoading" class="loading-backdrop hidden" role="status" aria-live="polite" aria-busy="true">
+  <div class="loading-card">
+    <div class="mbg-spinner" aria-hidden="true"></div>
+    <div id="globalLoadingTitle" class="loading-title">Memproses Absensi...</div>
+    <div id="globalLoadingSub" class="loading-sub">Menghubungkan ke Google Sheets &amp; Cloud</div>
+  </div>
+</div>
+
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -928,12 +887,8 @@
   const LATE_WINDOW_MINUTES = 66;
 
   const PHOTO_34_CONFIG = {
-    ratioW: 3,
-    ratioH: 4,
-    minWidth: 360,
-    maxWidth: 600,
-    maxBytes: 145 * 1024,
-    qualities: [0.82, 0.74, 0.66, 0.58]
+    ratioW: 3, ratioH: 4, minWidth: 360, maxWidth: 600,
+    maxBytes: 145 * 1024, qualities: [0.82, 0.74, 0.66, 0.58]
   };
 
   const PAPER_SPECS = {
@@ -952,8 +907,33 @@
   let cloudPollTimer = null;
   let pendingFullFotoData = undefined;
   let pendingAbsenPhotoData = null;
+  let loadingCount = 0;
 
   const hasCloudApi = () => Boolean(API_URL && !API_URL.includes("GANTI_DENGAN_URL_ANDA"));
+  const $ = id => document.getElementById(id);
+  const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
+  const setContainerMode = isAuth => $('appContainer')?.classList.toggle('auth-mode', isAuth);
+  const toggleModal = (id, show) => $(id)?.classList.toggle('hidden', !show);
+
+  function showLoading(title = "Memproses...", sub = "Mohon tunggu sebentar") {
+    loadingCount++;
+    const el = $('globalLoading');
+    if (!el) return;
+    if ($('globalLoadingTitle')) $('globalLoadingTitle').textContent = title;
+    if ($('globalLoadingSub')) $('globalLoadingSub').textContent = sub;
+    el.classList.remove('hidden');
+  }
+
+  function hideLoading(force = false) {
+    loadingCount = force ? 0 : Math.max(0, loadingCount - 1);
+    if (loadingCount === 0) $('globalLoading')?.classList.add('hidden');
+  }
+
+  async function withLoading(fn, title, sub) {
+    showLoading(title, sub);
+    try { return await fn(); }
+    finally { hideLoading(); }
+  }
 
   function replaceDistribusiText(str) {
     return String(str || '').replace(/\b(Divisi\s+)?Distribusi\b/gi, 'Driver');
@@ -1000,63 +980,41 @@
 
   const VERIFIED_BADGE_SVG = `<span class="verified-badge" title="Akun Relawan Terverifikasi" aria-label="Akun Terverifikasi"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 1.6l2.35 1.85 2.98-.32.89 2.86 2.75 1.2-.32 2.98L22.4 12l-1.85 2.35.32 2.98-2.75 1.2-.89 2.86-2.98-.32L12 22.4l-2.35-1.85-2.98.32-.89-2.86-2.75-1.2.32-2.98L1.6 12l1.85-2.35-.32-2.98 2.75-1.2.89-2.86 2.98.32L12 1.6Z" fill="#1d9bf0"/><path d="M7.7 12.2l2.9 2.9 6.1-6.2" stroke="#ffffff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
 
-  const $ = id => document.getElementById(id);
-  const escapeHtml = s => String(s ?? "").replace(/[&<>"']/g, m => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[m]));
-  const setContainerMode = isAuth => $('appContainer')?.classList.toggle('auth-mode', isAuth);
-  const toggleModal = (id, show) => $(id)?.classList.toggle('hidden', !show);
-
   function setCloudPill(text, isPending = false) {
     const pill = $('cloudSyncPill');
     if (!pill) return;
-
     const label = String(text || 'Cloud: Siap');
     pill.setAttribute('title', `${label} (Klik untuk sinkronkan manual)`);
     pill.setAttribute('aria-label', `Sinkronkan Cloud Sekarang - ${label}`);
-
     pill.classList.remove('is-online', 'is-syncing', 'is-offline');
-
     const t = label.toLowerCase();
-    if (t.includes('offline') || t.includes('gagal') || t.includes('lokal')) {
-      pill.classList.add('is-offline');
-    } else if (t.includes('sinkron...') || t.includes('menyimpan') || t.includes('antre') || isPending) {
-      pill.classList.add('is-syncing');
-    } else {
-      pill.classList.add('is-online');
-    }
+    if (t.includes('offline') || t.includes('gagal') || t.includes('lokal')) pill.classList.add('is-offline');
+    else if (t.includes('sinkron...') || t.includes('menyimpan') || t.includes('antre') || isPending) pill.classList.add('is-syncing');
+    else pill.classList.add('is-online');
     pill.disabled = isSyncingCloud;
   }
 
   async function triggerManualCloudSync() {
-    if (isSyncingCloud) {
-      showToast("Sinkronisasi cloud sedang berjalan...");
-      return;
-    }
+    if (isSyncingCloud) return showToast("Sinkronisasi cloud sedang berjalan...");
     const now = Date.now();
-    if (now - lastManualSyncAt < MANUAL_SYNC_COOLDOWN_MS) {
-      showToast("Tunggu sebentar sebelum sinkronkan ulang.");
-      return;
-    }
+    if (now - lastManualSyncAt < MANUAL_SYNC_COOLDOWN_MS) return showToast("Tunggu sebentar sebelum sinkronkan ulang.");
     lastManualSyncAt = now;
-    if (!hasCloudApi()) {
-      showToast("URL Cloud belum dikonfigurasi.");
-      return;
-    }
-    await flushPendingMetaQueue();
-    await pullFromCloud(true, { bypassCooldown: true });
+    if (!hasCloudApi()) return showToast("URL Cloud belum dikonfigurasi.");
+    await withLoading(async () => {
+      await flushPendingMetaQueue();
+      await pullFromCloud(true, { bypassCooldown: true });
+    }, "Sinkronisasi Cloud...", "Memperbarui data absensi & divisi");
   }
 
   function saveSession(role, userId = null) {
     try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role, userId })); } catch {}
   }
-
   function getSession() {
     try {
       const raw = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-      if (!raw || !raw.role) return null;
-      return raw;
+      return raw && raw.role ? raw : null;
     } catch { return null; }
   }
-
   function clearSession() {
     try { sessionStorage.removeItem(SESSION_KEY); } catch {}
   }
@@ -1072,27 +1030,19 @@
     if (!s) return '';
     if (s.startsWith('data:image/')) return s;
     const driveId = extractDriveIdFromUrl(s);
-    if (driveId) return `https://drive.google.com/thumbnail?id=${driveId}&sz=w640`;
-    return s;
+    return driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w640` : s;
   }
 
-  function safeStorageGet(key, fallback = null) {
-    try { return localStorage.getItem(key); } catch { return fallback; }
-  }
-  function safeStorageSet(key, val) {
-    try { localStorage.setItem(key, val); return true; } catch { return false; }
-  }
-  function safeStorageRemove(key) {
-    try { localStorage.removeItem(key); } catch {}
-  }
+  function safeStorageGet(key, fallback = null) { try { return localStorage.getItem(key); } catch { return fallback; } }
+  function safeStorageSet(key, val) { try { localStorage.setItem(key, val); return true; } catch { return false; } }
+  function safeStorageRemove(key) { try { localStorage.removeItem(key); } catch {} }
 
   function normalizeTimeHHMM(raw) {
     const s = String(raw || '').trim();
     const m = s.match(/^(\d{1,2}):([0-5]\d)(?::[0-5]\d)?$/);
     if (!m) return null;
     const h = Number(m[1]);
-    if (h < 0 || h > 23) return null;
-    return `${String(h).padStart(2, '0')}:${m[2]}`;
+    return (h >= 0 && h <= 23) ? `${String(h).padStart(2, '0')}:${m[2]}` : null;
   }
 
   const syncChannel = ('BroadcastChannel' in window) ? new BroadcastChannel(SYNC_CHANNEL_NAME) : null;
@@ -1220,8 +1170,6 @@
       const val = slots[i - 1];
       sel.value = DIVISION_SCHEDULES[val] ? val : (entries[0]?.[0] || '');
     }
-    const summaryEl = $('orderSlotsSummary');
-    if (summaryEl) summaryEl.textContent = '';
   }
 
   function hapusSlotPrioritas(index) {
@@ -1328,9 +1276,7 @@
         const desired = DEFAULT_12_COLUMN_ORDER.filter(c => updatedSlots.includes(c));
         const extras = updatedSlots.filter(c => !DEFAULT_12_COLUMN_ORDER.includes(c));
         const merged = [...desired, ...extras];
-        if (JSON.stringify(rawSlots) !== JSON.stringify(merged)) {
-          safeStorageSet(ADMIN_ORDER_SLOTS_KEY, JSON.stringify(merged));
-        }
+        if (JSON.stringify(rawSlots) !== JSON.stringify(merged)) safeStorageSet(ADMIN_ORDER_SLOTS_KEY, JSON.stringify(merged));
       }
     } catch {}
 
@@ -1381,15 +1327,9 @@
   function compute34CropRect(srcW, srcH) {
     const targetRatio = PHOTO_34_CONFIG.ratioW / PHOTO_34_CONFIG.ratioH;
     const srcRatio = srcW / srcH;
-
     let sx = 0, sy = 0, sw = srcW, sh = srcH;
-    if (srcRatio > targetRatio) {
-      sw = srcH * targetRatio;
-      sx = (srcW - sw) / 2;
-    } else if (srcRatio < targetRatio) {
-      sh = srcW / targetRatio;
-      sy = Math.max(0, (srcH - sh) * 0.08);
-    }
+    if (srcRatio > targetRatio) { sw = srcH * targetRatio; sx = (srcW - sw) / 2; }
+    else if (srcRatio < targetRatio) { sh = srcW / targetRatio; sy = Math.max(0, (srcH - sh) * 0.08); }
     return { sx, sy, sw, sh };
   }
 
@@ -1400,51 +1340,30 @@
 
   function encode34CompressedFromSource(drawFn, srcW, srcH, mirrorX = false) {
     const crop = compute34CropRect(srcW, srcH);
-    const baseW = Math.min(
-      PHOTO_34_CONFIG.maxWidth,
-      Math.max(PHOTO_34_CONFIG.minWidth, Math.round(crop.sw))
-    );
-
+    const baseW = Math.min(PHOTO_34_CONFIG.maxWidth, Math.max(PHOTO_34_CONFIG.minWidth, Math.round(crop.sw)));
     const canvas = $('cameraCanvas') || document.createElement('canvas');
     const ctx = canvas.getContext('2d');
-
-    let scaleFactor = 1;
-    let bestDataUrl = '';
-
+    let scaleFactor = 1, bestDataUrl = '';
     for (let step = 0; step < 3; step++) {
       const outW = Math.max(PHOTO_34_CONFIG.minWidth, Math.round(baseW * scaleFactor));
       const outH = Math.round((outW * PHOTO_34_CONFIG.ratioH) / PHOTO_34_CONFIG.ratioW);
       canvas.width = outW;
       canvas.height = outH;
-
       for (const q of PHOTO_34_CONFIG.qualities) {
         ctx.save();
         ctx.clearRect(0, 0, outW, outH);
         ctx.imageSmoothingEnabled = true;
         ctx.imageSmoothingQuality = 'high';
-
-        if (mirrorX) {
-          ctx.translate(outW, 0);
-          ctx.scale(-1, 1);
-        }
+        if (mirrorX) { ctx.translate(outW, 0); ctx.scale(-1, 1); }
         drawFn(ctx, crop, outW, outH);
         ctx.restore();
-
         const dataUrl = canvas.toDataURL('image/jpeg', q);
         bestDataUrl = dataUrl;
-        if (estimateDataUrlBytes(dataUrl) <= PHOTO_34_CONFIG.maxBytes) {
-          return { dataUrl, width: outW, height: outH, quality: q };
-        }
+        if (estimateDataUrlBytes(dataUrl) <= PHOTO_34_CONFIG.maxBytes) return { dataUrl, width: outW, height: outH, quality: q };
       }
       scaleFactor *= 0.85;
     }
-
-    return {
-      dataUrl: bestDataUrl,
-      width: canvas.width,
-      height: canvas.height,
-      quality: PHOTO_34_CONFIG.qualities[PHOTO_34_CONFIG.qualities.length - 1]
-    };
+    return { dataUrl: bestDataUrl, width: canvas.width, height: canvas.height, quality: PHOTO_34_CONFIG.qualities.at(-1) };
   }
 
   function convertImageFileTo34Compressed(file) {
@@ -1469,11 +1388,8 @@
   function setNativeCameraFacing(facing) {
     currentFacingMode = facing === 'environment' ? 'environment' : 'user';
     safeStorageSet('sppg_cam_facing', currentFacingMode);
-    const isFront = currentFacingMode === 'user';
-    $('btnCamFront')?.classList.toggle('active', isFront);
-    $('btnCamBack')?.classList.toggle('active', !isFront);
     const input = $('nativeCameraInput');
-    if (input) input.setAttribute('capture', isFront ? 'user' : 'environment');
+    if (input) input.setAttribute('capture', currentFacingMode === 'environment' ? 'environment' : 'user');
   }
 
   function bukaKameraBawaanHP() {
@@ -1510,7 +1426,6 @@
       const txt = $('nativePhotoHint').querySelector('.verif-placeholder-text');
       if (txt) txt.textContent = 'Memproses Poto...';
     }
-
     convertImageFileTo34Compressed(file).then(shot => {
       pendingAbsenPhotoData = shot.dataUrl;
       const prev = $('nativePhotoPreview');
@@ -1559,9 +1474,7 @@
         });
         const data = await res.json().catch(() => null);
         if (data && data.ok === false) remaining.push(item);
-      } catch {
-        remaining.push(item);
-      }
+      } catch { remaining.push(item); }
     }
     setPendingMetaQueue(remaining);
   }
@@ -1575,10 +1488,7 @@
       await flushPendingMetaQueue();
       const res = await fetch(`${API_URL}?action=sync`, { cache: "no-store" });
       const data = await res.json();
-      if (!data || !data.ok) {
-        setCloudPill('Cloud: Lokal', true);
-        return;
-      }
+      if (!data || !data.ok) { setCloudPill('Cloud: Lokal', true); return; }
 
       let changed = false;
       const localMetaTs = Number(safeStorageGet(META_UPDATED_AT_KEY, '0') || '0');
@@ -1642,12 +1552,8 @@
         body: JSON.stringify({ action: "save_users", users })
       });
       const data = await res.json().catch(() => null);
-      if (data && data.ok === false) {
-        setCloudPill('Cloud: Gagal', true);
-        showToast("Gagal simpan ke cloud: " + (data.error || "error"));
-      } else {
-        setCloudPill('Cloud: Tersinkron', false);
-      }
+      if (data && data.ok === false) { setCloudPill('Cloud: Gagal', true); showToast("Gagal simpan ke cloud: " + (data.error || "error")); }
+      else setCloudPill('Cloud: Tersinkron', false);
     } catch (_) {
       setCloudPill('Cloud: Antre', true);
       showToast("Koneksi cloud terganggu; tersimpan lokal sementara.");
@@ -1672,9 +1578,7 @@
         const q = getPendingMetaQueue();
         q.push(bodyObj);
         setPendingMetaQueue(q);
-      } else {
-        setCloudPill('Cloud: Tersinkron', false);
-      }
+      } else setCloudPill('Cloud: Tersinkron', false);
     } catch (_) {
       const q = getPendingMetaQueue();
       q.push(bodyObj);
@@ -1685,18 +1589,13 @@
   function startCloudPolling() {
     if (cloudPollTimer) clearInterval(cloudPollTimer);
     pullFromCloud(false);
-    cloudPollTimer = setInterval(() => {
-      if (document.visibilityState === 'visible') pullFromCloud(false);
-    }, CLOUD_POLL_INTERVAL_MS);
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') pullFromCloud(false);
-    });
+    cloudPollTimer = setInterval(() => { if (document.visibilityState === 'visible') pullFromCloud(false); }, CLOUD_POLL_INTERVAL_MS);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullFromCloud(false); });
   }
 
   function syncDivisionSelectOptions() {
     const dl = $('regShiftList');
-    if (!dl) return;
-    dl.innerHTML = Object.values(DIVISION_SCHEDULES).map(v => `<option value="${escapeHtml(v.name)}"></option>`).join('');
+    if (dl) dl.innerHTML = Object.values(DIVISION_SCHEDULES).map(v => `<option value="${escapeHtml(v.name)}"></option>`).join('');
   }
 
   function resolveDivisionFromInput(rawInput) {
@@ -1735,7 +1634,6 @@
       const start = hasCustom ? normalizeTimeHHMM(u.shiftStart) : divStart;
       const hrs = hasCustom ? (Number(u.workHours) || def.workHours) : def.workHours;
       const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, hasCustom);
-
       if (u.divisionCode !== code || u.divisi !== def.name || u.shiftStart !== start || u.workHours !== hrs || u.shiftLabel !== label) {
         u.divisionCode = code; u.divisi = def.name; u.shiftStart = start; u.workHours = hrs; u.shiftLabel = label; changed = true;
       }
@@ -1765,11 +1663,9 @@
     if (name.length < 2) return showToast("Masukkan nama divisi baru minimal 2 karakter.");
     if (!start) return showToast("Format jam absen masuk tidak valid.");
     if (!Number.isFinite(workHours) || workHours < 1 || workHours > 24) return showToast("Durasi kerja harus 1–24 jam.");
-
     const code = normalizeDivisionCode(name);
     if (!code) return showToast("Nama divisi tidak valid.");
     if (DIVISION_SCHEDULES[code] && !DIVISION_SCHEDULES[code].isCustom) return showToast("Kode divisi bentrok dengan divisi bawaan.");
-
     const deleted = setDeletedDivisions(getDeletedDivisions().filter(d => d !== code));
     const nextOverrides = { ...DIVISION_SCHEDULES, [code]: { name, start, ...(isSecurity ? { nightStart } : {}), workHours, isSecurity, isCustom: true } };
     const curSlots = getOrderSlots12();
@@ -1786,17 +1682,14 @@
     if (!div) return showToast("Divisi tidak ditemukan.");
     if (Object.keys(DIVISION_SCHEDULES).length <= 1) return showToast("Minimal harus ada 1 divisi aktif.");
     if (!confirm(`Hapus divisi "${div.name}"?`)) return;
-
     const fallbackCode = getFallbackDivisionCode(targetCode), users = getUsers();
     users.forEach(u => {
       if (detectDivision(u) === targetCode) {
-        u.divisionCode = fallbackCode;
-        u.customSchedule = false;
+        u.divisionCode = fallbackCode; u.customSchedule = false;
         u.securityShift = DIVISION_SCHEDULES[fallbackCode]?.isSecurity ? 'PAGI' : null;
       }
     });
     saveUsers(users);
-
     const deleted = setDeletedDivisions([...getDeletedDivisions(), targetCode]);
     const nextOverrides = { ...DIVISION_SCHEDULES };
     delete nextOverrides[targetCode];
@@ -1836,14 +1729,12 @@
     safeStorageSet(DELETED_DIVISIONS_KEY, JSON.stringify(deletedList));
     syncDivisionSelectOptions();
     syncSecuritySelectLabels();
-
     const curSlots = Array.isArray(opts.extraOrderSlots) ? opts.extraOrderSlots : getOrderSlots12();
     const validSlots = curSlots.filter(c => DIVISION_SCHEDULES[c]);
     const customCodes = getCustomDivisionCodes().filter(c => !validSlots.includes(c));
     const mergedSlots = customCodes.length ? [...validSlots, ...customCodes] : validSlots;
     safeStorageSet(ADMIN_ORDER_SLOTS_KEY, JSON.stringify(mergedSlots));
     syncOrderSlots12UI(mergedSlots);
-
     const users = getUsers();
     applySchedulesToUsers(users);
     saveUsers(users, { skipBroadcast: true });
@@ -1930,10 +1821,7 @@
 
   const batalEditBaris = () => { editingUserId = null; renderAdminTable(); };
   const toggleEditSecSelect = id => $(`editSec_${id}`)?.classList.toggle('hidden', !DIVISION_SCHEDULES[$(`editDiv_${id}`)?.value]?.isSecurity);
-  const toggleEditCustomTime = id => {
-    const checked = Boolean($(`editCustomTime_${id}`)?.checked);
-    $(`editCustomFields_${id}`)?.classList.toggle('hidden', !checked);
-  };
+  const toggleEditCustomTime = id => { $(`editCustomFields_${id}`)?.classList.toggle('hidden', !Boolean($(`editCustomTime_${id}`)?.checked)); };
 
   function simpanEditBaris(id) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan perubahan.");
@@ -1971,7 +1859,6 @@
     const start = useCustom ? customStart : divStart;
     const hrs = useCustom ? customHours : def.workHours;
     const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, useCustom);
-
     const statusManual = statusInput !== 'AUTO';
     const computedStatus = statusManual ? statusInput : (masuk ? hitungStatusMasuk(masuk, start) : 'Belum Hadir');
 
@@ -1989,12 +1876,9 @@
 
   function bukaModalEditPenuh(id) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengedit data relawan.");
-    const users = getUsers();
-    const u = users.find(x => x.id === id);
+    const u = getUsers().find(x => x.id === id);
     if (!u) return showToast("Data relawan tidak ditemukan.");
-
-    const divCode = detectDivision(u);
-    const sched = getSchedule(u);
+    const divCode = detectDivision(u), sched = getSchedule(u);
     const secDef = DIVISION_SCHEDULES.KEAMANAN || DEFAULT_DIVISION_SCHEDULES.KEAMANAN;
 
     $('editFullId').value = u.id;
@@ -2036,14 +1920,8 @@
     setTimeout(() => $('editFullNama')?.focus(), 100);
   }
 
-  function toggleFullEditSec() {
-    const code = $('editFullDiv')?.value;
-    $('editFullSecWrap')?.classList.toggle('hidden', !DIVISION_SCHEDULES[code]?.isSecurity);
-  }
-
-  function toggleFullEditCustom() {
-    $('editFullCustomWrap')?.classList.toggle('hidden', !Boolean($('editFullCustom')?.checked));
-  }
+  function toggleFullEditSec() { $('editFullSecWrap')?.classList.toggle('hidden', !DIVISION_SCHEDULES[$('editFullDiv')?.value]?.isSecurity); }
+  function toggleFullEditCustom() { $('editFullCustomWrap')?.classList.toggle('hidden', !Boolean($('editFullCustom')?.checked)); }
 
   function previewFullEditFoto(input) {
     const file = input?.files?.[0];
@@ -2051,8 +1929,7 @@
     convertImageFileTo34Compressed(file).then(shot => {
       pendingFullFotoData = shot.dataUrl;
       const prev = $('editFullFotoPreview');
-      prev.src = shot.dataUrl;
-      prev.classList.remove('hidden');
+      prev.src = shot.dataUrl; prev.classList.remove('hidden');
       const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
       showToast(`Foto 3:4 (${shot.width}×${shot.height}, ~${kb} KB) siap disimpan.`);
     }).catch(err => showToast(err.message));
@@ -2062,15 +1939,12 @@
     pendingFullFotoData = null;
     $('editFullFotoFile').value = '';
     const prev = $('editFullFotoPreview');
-    prev.src = '';
-    prev.classList.add('hidden');
+    prev.src = ''; prev.classList.add('hidden');
   }
 
   function simpanEditPenuhRelawan() {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan perubahan.");
-    const id = $('editFullId').value;
-    const nama = $('editFullNama').value.trim();
-    const email = $('editFullEmail').value.trim().toLowerCase();
+    const id = $('editFullId').value, nama = $('editFullNama').value.trim(), email = $('editFullEmail').value.trim().toLowerCase();
     const code = $('editFullDiv').value || getFallbackDivisionCode(null);
     const def = DIVISION_SCHEDULES[code] || DIVISION_SCHEDULES[getFallbackDivisionCode(null)] || DEFAULT_DIVISION_SCHEDULES.KETUA;
     if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Lengkapi nama dan e-mail valid.");
@@ -2082,8 +1956,7 @@
       if (/^\d{1,2}:\d{2}:\d{2}$/.test(s)) return s.padStart(8, '0');
       return 'INVALID';
     };
-    const masuk = normTime($('editFullMasuk').value);
-    const pulang = normTime($('editFullPulang').value);
+    const masuk = normTime($('editFullMasuk').value), pulang = normTime($('editFullPulang').value);
     if (masuk === 'INVALID' || pulang === 'INVALID') return showToast("Format jam masuk/pulang harus HH:MM atau HH:MM:SS.");
 
     const useCustom = Boolean($('editFullCustom').checked);
@@ -2103,28 +1976,16 @@
     const start = useCustom ? customStart : divStart;
     const hrs = useCustom ? customHours : def.workHours;
     const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, useCustom);
-
-    const statusInput = $('editFullStatus').value;
-    const statusManual = statusInput !== 'AUTO';
+    const statusInput = $('editFullStatus').value, statusManual = statusInput !== 'AUTO';
     const computedStatus = statusManual ? statusInput : (masuk ? hitungStatusMasuk(masuk, start) : 'Belum Hadir');
-
     const nextFoto = pendingFullFotoData !== undefined ? pendingFullFotoData : users[idx].fotoMasuk;
 
     users[idx] = {
-      ...users[idx],
-      nama, email,
-      divisionCode: code, divisi: def.name,
-      securityShift: secShift,
+      ...users[idx], nama, email, divisionCode: code, divisi: def.name, securityShift: secShift,
       customSchedule: useCustom, shiftStart: start, workHours: hrs, shiftLabel: label,
-      masuk, pulang,
-      areaLokasiMasuk: $('editFullArea').value.trim() || null,
-      lokasiMasuk: $('editFullCoord').value.trim() || null,
-      catatan: $('editFullCatatan').value.trim(),
-      fotoMasuk: nextFoto,
-      status: computedStatus,
-      statusManual
+      masuk, pulang, areaLokasiMasuk: $('editFullArea').value.trim() || null, lokasiMasuk: $('editFullCoord').value.trim() || null,
+      catatan: $('editFullCatatan').value.trim(), fotoMasuk: nextFoto, status: computedStatus, statusManual
     };
-
     if (!saveUsers(users)) return;
     pendingFullFotoData = undefined;
     toggleModal('modalEditRelawan', false);
@@ -2186,8 +2047,7 @@
   const parseSeconds = t => {
     if (!t) return null;
     const match = String(t).match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
-    if (!match) return null;
-    return Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0);
+    return match ? Number(match[1] || 0) * 3600 + Number(match[2] || 0) * 60 + Number(match[3] || 0) : null;
   };
   const parseMinutes = t => { const sec = parseSeconds(t); return sec === null ? null : Math.floor(sec / 60); };
   const toHHMM = m => `${String(Math.floor(((m % 1440) + 1440) % 1440 / 60)).padStart(2, '0')}:${String(((m % 1440) + 1440) % 1440 % 60).padStart(2, '0')}`;
@@ -2360,9 +2220,7 @@
     syncSecuritySelectLabels();
     syncOrderSlots12UI();
     const users = getUsers();
-    if (applySchedulesToUsers(users)) {
-      safeStorageSet(USERS_STORAGE_KEY, JSON.stringify(users));
-    }
+    if (applySchedulesToUsers(users)) safeStorageSet(USERS_STORAGE_KEY, JSON.stringify(users));
     if (isAdminAuthenticated && !$('adminDashboard').classList.contains('hidden') && !editingUserId) renderAdminTable();
     if (currentUserId && !$('userDashboard').classList.contains('hidden')) renderUserDashboard();
     if (!$('modalJadwalDivisi').classList.contains('hidden')) bukaModalJadwalDivisi();
@@ -2429,7 +2287,7 @@
   async function loginDenganEmail() {
     const email = ($('loginEmail')?.value || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Masukkan e-mail yang valid.");
-    await pullFromCloud(false);
+    await withLoading(() => pullFromCloud(false), "Memeriksa Akun...", "Menyinkronkan jadwal divisi SPPG");
     DIVISION_SCHEDULES = loadDivisionSchedules();
     const users = getUsers();
     syncSecurityShifts(users);
@@ -2452,11 +2310,12 @@
     toggleOrderSlotsPanel(false);
     syncOrderSlots12UI();
     renderAdminTable();
-    await pullFromCloud(true);
+    await withLoading(() => pullFromCloud(true), "Memuat Dashboard Admin...", "Menghubungkan ke Google Sheets & Cloud");
   }
 
   function logout() {
     clearSession();
+    hideLoading(true);
     currentUserId = null; isAdminAuthenticated = false; editingUserId = null;
     closeAdminNavMenu(); tutupModalAbsenMasuk();
     toggleOrderSlotsPanel(false);
@@ -2585,8 +2444,7 @@
     toggleModal('modalAbsenMasuk', true);
 
     $('gpsStatusBox').textContent = "Mengambil lokasi GPS & nama area...";
-    currentGPS = null;
-    currentAreaName = null;
+    currentGPS = null; currentAreaName = null;
     navigator.geolocation?.getCurrentPosition(
       async pos => {
         const lat = pos.coords.latitude.toFixed(6), lon = pos.coords.longitude.toFixed(6);
@@ -2594,10 +2452,7 @@
         currentAreaName = await resolveAreaName(lat, lon);
         $('gpsStatusBox').textContent = `Area: ${currentAreaName} (${currentGPS})`;
       },
-      () => {
-        currentAreaName = 'GPS tidak tersedia';
-        $('gpsStatusBox').textContent = "GPS tidak tersedia / ditolak.";
-      },
+      () => { currentAreaName = 'GPS tidak tersedia'; $('gpsStatusBox').textContent = "GPS tidak tersedia / ditolak."; },
       { enableHighAccuracy: true, timeout: 8000 }
     );
   }
@@ -2623,15 +2478,9 @@
     const kb = Math.round(estimateDataUrlBytes(pendingAbsenPhotoData) / 1024);
     const { jam } = getWIBParts();
     Object.assign(users[idx], {
-      divisi: sched.name,
-      shiftLabel: sched.label,
-      shiftStart: sched.start,
-      workHours: sched.workHours,
-      masuk: jam,
-      status: hitungStatusMasuk(jam, sched.start),
-      statusManual: false,
-      fotoMasuk: pendingAbsenPhotoData,
-      lokasiMasuk: currentGPS || 'Tidak terdeteksi',
+      divisi: sched.name, shiftLabel: sched.label, shiftStart: sched.start, workHours: sched.workHours,
+      masuk: jam, status: hitungStatusMasuk(jam, sched.start), statusManual: false,
+      fotoMasuk: pendingAbsenPhotoData, lokasiMasuk: currentGPS || 'Tidak terdeteksi',
       areaLokasiMasuk: currentAreaName || (currentGPS ? 'Area tidak terdeteksi' : 'Tidak terdeteksi')
     });
 
@@ -2690,13 +2539,7 @@
         : `<div>${escapeHtml(sched.label)}</div>${u.customSchedule ? `<span class="custom-badge">JAM KUSTOM</span>` : ''}`;
 
       const schedRuleCell = isEditing
-        ? `<div class="cell-override-box">
-            <label class="cell-override-check"><input type="checkbox" id="editCustomTime_${u.id}" ${u.customSchedule ? 'checked' : ''} onchange="toggleEditCustomTime('${u.id}')">Jam Kustom</label>
-            <div id="editCustomFields_${u.id}" class="cell-override-row ${u.customSchedule ? '' : 'hidden'}">
-              <input id="editStart_${u.id}" type="time" value="${escapeHtml(normalizeTimeHHMM(u.shiftStart) || '08:00')}" title="Jam Masuk">
-              <input id="editHours_${u.id}" type="number" min="1" max="24" value="${escapeHtml(u.workHours || 8)}" title="Durasi Jam">
-            </div>
-          </div>`
+        ? `<div class="cell-override-box"><label class="cell-override-check"><input type="checkbox" id="editCustomTime_${u.id}" ${u.customSchedule ? 'checked' : ''} onchange="toggleEditCustomTime('${u.id}')">Jam Kustom</label><div id="editCustomFields_${u.id}" class="cell-override-row ${u.customSchedule ? '' : 'hidden'}"><input id="editStart_${u.id}" type="time" value="${escapeHtml(normalizeTimeHHMM(u.shiftStart) || '08:00')}" title="Jam Masuk"><input id="editHours_${u.id}" type="number" min="1" max="24" value="${escapeHtml(u.workHours || 8)}" title="Durasi Jam"></div></div>`
         : `<div><strong>${escapeHtml(sched.start)}</strong> WIB</div><div class="loc-coord">${escapeHtml(getRentang(sched.start))}</div>`;
 
       const locCell = isEditing
@@ -2756,12 +2599,8 @@
   });
 
   function canvasToJpegDataUrl(canvas, quality = 0.74) {
-    try {
-      const out = canvas.toDataURL('image/jpeg', quality);
-      return out.startsWith('data:image/jpeg;base64,') ? out : '';
-    } catch {
-      return '';
-    }
+    try { const out = canvas.toDataURL('image/jpeg', quality); return out.startsWith('data:image/jpeg;base64,') ? out : ''; }
+    catch { return ''; }
   }
 
   function loadImageWithCors(src, useCors = true) {
@@ -2770,14 +2609,8 @@
       if (useCors) img.crossOrigin = 'anonymous';
       img.referrerPolicy = 'no-referrer';
       const timer = setTimeout(() => resolve(null), 6000);
-      img.onload = () => {
-        clearTimeout(timer);
-        resolve(img);
-      };
-      img.onerror = () => {
-        clearTimeout(timer);
-        resolve(null);
-      };
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
       img.src = src;
     });
   }
@@ -2787,14 +2620,11 @@
     if (!raw.startsWith('data:image/')) return '';
     const img = await loadImageWithCors(raw, false);
     if (!img) return raw.startsWith('data:image/jpeg;base64,') ? raw : '';
-
     const canvas = document.createElement('canvas');
-    canvas.width = 240;
-    canvas.height = 320;
+    canvas.width = 240; canvas.height = 320;
     const ctx = canvas.getContext('2d');
     const crop = compute34CropRect(img.naturalWidth || img.width || 3, img.naturalHeight || img.height || 4);
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, canvas.width, canvas.height);
     return canvasToJpegDataUrl(canvas, 0.74);
   }
@@ -2802,11 +2632,7 @@
   async function resolvePhotoForExport(rawUrl) {
     const raw = String(rawUrl || '').trim();
     if (!raw || raw === '-') return '';
-
-    if (raw.startsWith('data:image/')) {
-      return await dataUrlToJpegCanvas(raw);
-    }
-
+    if (raw.startsWith('data:image/')) return await dataUrlToJpegCanvas(raw);
     const driveId = extractDriveIdFromUrl(raw);
     if (driveId && hasCloudApi()) {
       try {
@@ -2819,13 +2645,7 @@
         }
       } catch (_) {}
     }
-
-    const candidates = [
-      normalizePhotoUrl(raw),
-      driveId ? `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveId)}` : '',
-      raw
-    ].filter(Boolean);
-
+    const candidates = [normalizePhotoUrl(raw), driveId ? `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveId)}` : '', raw].filter(Boolean);
     for (const src of [...new Set(candidates)]) {
       try {
         const res = await fetch(src, { mode: 'cors', cache: 'no-store' });
@@ -2836,8 +2656,7 @@
           URL.revokeObjectURL(url);
           if (img) {
             const canvas = document.createElement('canvas');
-            canvas.width = 240;
-            canvas.height = 320;
+            canvas.width = 240; canvas.height = 320;
             const ctx = canvas.getContext('2d');
             const crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
             ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
@@ -2846,14 +2665,9 @@
           }
         }
       } catch (_) {}
-
       const img = await loadImageWithCors(src, true);
-      if (img) {
-        const jpeg = await dataUrlToJpegCanvas(img.src);
-        if (jpeg) return jpeg;
-      }
+      if (img) { const jpeg = await dataUrlToJpegCanvas(img.src); if (jpeg) return jpeg; }
     }
-
     return '';
   }
 
@@ -2893,8 +2707,7 @@
     const extraName = Math.min(18, Math.max(0, (maxNameLen - 16) * 0.65));
     const extraEmail = Math.min(8, Math.max(0, (maxEmailLen - 22) * 0.25));
     const weights = [...baseWeights];
-    weights[1] += extraName;
-    weights[2] += extraEmail;
+    weights[1] += extraName; weights[2] += extraEmail;
     const total = weights.reduce((a, b) => a + b, 0);
     return { weights: weights.map(w => (w / total) * 100), maxNameLen, extraName };
   }
@@ -2908,9 +2721,7 @@
   }
 
   function updateExportPreviewInfo() {
-    const cfg = getExportPaperConfig();
-    const rows = buildRows();
-    const { maxNameLen, extraName } = getDynamicColumnWeights(rows);
+    const cfg = getExportPaperConfig(), rows = buildRows(), { maxNameLen, extraName } = getDynamicColumnWeights(rows);
     $('exportPreviewInfo').innerHTML =
       `<strong>Kertas:</strong> ${escapeHtml(cfg.paperLabel)} (${cfg.wMm.toFixed(1)} &times; ${cfg.hMm.toFixed(1)} mm &bull; ${cfg.isLandscape ? 'Landscape' : 'Portrait'})<br>` +
       `<strong>Nama Terpanjang di Database:</strong> ${maxNameLen} karakter &rarr; Lebar kolom Nama otomatis ditambah <strong>+${extraName.toFixed(1)}%</strong>.`;
@@ -2920,32 +2731,28 @@
     const cfg = getExportPaperConfig();
     toggleModal('modalExportOptions', false);
     const baseRows = buildRows();
-    if (pendingExportFormat === 'PDF') {
-      showToast("Menyiapkan foto 3:4 & file PDF...");
-      const resolvedRows = await resolveRowsWithPhotos(baseRows);
-      exportPDF(cfg, resolvedRows);
-    } else if (pendingExportFormat === 'XLS') {
-      showToast("Menyiapkan foto 3:4 & file XLS (.xls)...");
-      const resolvedRows = await resolveRowsWithPhotos(baseRows);
-      exportExcelXLS(cfg, resolvedRows);
-    } else if (pendingExportFormat === 'XLSX') {
-      showToast("Menyiapkan foto 3:4 & file Excel (.xlsx)...");
-      const resolvedRows = await resolveRowsWithPhotos(baseRows);
-      await exportExcelXLSX(cfg, resolvedRows);
-    } else {
-      exportCSV(cfg, baseRows);
-    }
+    await withLoading(async () => {
+      if (pendingExportFormat === 'PDF') {
+        const resolvedRows = await resolveRowsWithPhotos(baseRows);
+        exportPDF(cfg, resolvedRows);
+      } else if (pendingExportFormat === 'XLS') {
+        const resolvedRows = await resolveRowsWithPhotos(baseRows);
+        exportExcelXLS(cfg, resolvedRows);
+      } else if (pendingExportFormat === 'XLSX') {
+        const resolvedRows = await resolveRowsWithPhotos(baseRows);
+        await exportExcelXLSX(cfg, resolvedRows);
+      } else {
+        exportCSV(cfg, baseRows);
+      }
+    }, `Menyiapkan ${pendingExportFormat}...`, "Mengompres foto 3:4 & menyusun tabel");
   }
 
   async function exportExcelXLSX(cfg = getExportPaperConfig(), rows = buildRows()) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap .XLSX.");
-    if (typeof ExcelJS === 'undefined') {
-      return showToast("Library ExcelJS belum termuat. Periksa koneksi internet.");
-    }
+    if (typeof ExcelJS === 'undefined') return showToast("Library ExcelJS belum termuat. Periksa koneksi internet.");
 
     const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-'))
-      ? rows
-      : await resolveRowsWithPhotos(rows);
+      ? rows : await resolveRowsWithPhotos(rows);
 
     const { tanggal, jam } = getWIBParts();
     const { maxNameLen } = getDynamicColumnWeights(resolvedRows);
@@ -2955,9 +2762,7 @@
       pageSetup: {
         paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)),
         orientation: cfg.isLandscape ? 'landscape' : 'portrait',
-        fitToPage: true,
-        fitToWidth: 1,
-        fitToHeight: 0
+        fitToPage: true, fitToWidth: 1, fitToHeight: 0
       }
     });
 
@@ -2975,103 +2780,61 @@
     subCell.alignment = { horizontal: 'center', vertical: 'middle' };
     ws.getRow(2).height = 20;
 
-    const headers = [
-      'No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi',
-      'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area Lokasi',
-      'Koordinat', 'Status', 'Catatan'
-    ];
+    const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const headerRow = ws.addRow(headers);
     headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 };
     headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
     headerRow.height = 24;
     headerRow.eachCell(cell => {
       cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF071E49' } };
-      cell.border = {
-        top: { style: 'thin', color: { argb: 'FFB5C3D6' } },
-        bottom: { style: 'thin', color: { argb: 'FFB5C3D6' } },
-        left: { style: 'thin', color: { argb: 'FFB5C3D6' } },
-        right: { style: 'thin', color: { argb: 'FFB5C3D6' } }
-      };
+      cell.border = { top: { style: 'thin', color: { argb: 'FFB5C3D6' } }, bottom: { style: 'thin', color: { argb: 'FFB5C3D6' } }, left: { style: 'thin', color: { argb: 'FFB5C3D6' } }, right: { style: 'thin', color: { argb: 'FFB5C3D6' } } };
     });
 
     const nameColWidth = Math.min(44, Math.max(24, maxNameLen + 4));
     const colWidths = [6, nameColWidth, 26, 24, 22, 12, 12, 12, 17, 24, 20, 15, 22];
     colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
 
-    const photoColWidthChars = colWidths[8];
-    const photoColWidthPx = photoColWidthChars * 7.5 + 5;
+    const photoColWidthPx = colWidths[8] * 7.5 + 5;
     const rowHeightPt = 68;
     const rowHeightPx = rowHeightPt * (96 / 72);
-
     const photoHeightPx = Math.min(78, Math.floor(rowHeightPx - 10));
     const photoWidthPx = Math.round((photoHeightPx * 3) / 4);
-
     const offsetXFrac = Math.max(0.05, Math.min(0.45, ((photoColWidthPx - photoWidthPx) / 2) / photoColWidthPx));
     const offsetYFrac = Math.max(0.04, Math.min(0.45, ((rowHeightPx - photoHeightPx) / 2) / rowHeightPx));
 
     resolvedRows.forEach((r, idx) => {
       const rowNum = idx + 4;
-      const rowValues = [
-        r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7],
-        '', r[9] || '-', r[10] || '-', r[11] || 'Belum Hadir', r[12] || ''
-      ];
-      const row = ws.addRow(rowValues);
+      const row = ws.addRow([r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], '', r[9] || '-', r[10] || '-', r[11] || 'Belum Hadir', r[12] || '']);
       row.height = rowHeightPt;
       row.alignment = { vertical: 'middle', wrapText: true };
-
       const status = r[11];
       const bgArgb = status === 'Tepat Waktu' ? 'FFE6F4EC' : status === 'Terlambat' ? 'FFFDECEA' : 'FFFFFFFF';
       const statusColor = status === 'Tepat Waktu' ? 'FF1B7A43' : status === 'Terlambat' ? 'FFC62828' : 'FF56677D';
       row.eachCell((cell, colNumber) => {
         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: bgArgb } };
-        cell.alignment = {
-          horizontal: (colNumber === 2 || colNumber === 3 || colNumber === 10) ? 'left' : 'center',
-          vertical: 'middle',
-          wrapText: true
-        };
+        cell.alignment = { horizontal: (colNumber === 2 || colNumber === 3 || colNumber === 10) ? 'left' : 'center', vertical: 'middle', wrapText: true };
         if (colNumber === 12) cell.font = { bold: true, color: { argb: statusColor } };
-        cell.border = {
-          top: { style: 'thin', color: { argb: 'FFB5C3D6' } },
-          bottom: { style: 'thin', color: { argb: 'FFB5C3D6' } },
-          left: { style: 'thin', color: { argb: 'FFB5C3D6' } },
-          right: { style: 'thin', color: { argb: 'FFB5C3D6' } }
-        };
+        cell.border = { top: { style: 'thin', color: { argb: 'FFB5C3D6' } }, bottom: { style: 'thin', color: { argb: 'FFB5C3D6' } }, left: { style: 'thin', color: { argb: 'FFB5C3D6' } }, right: { style: 'thin', color: { argb: 'FFB5C3D6' } } };
       });
-
       const photoData = r[8];
       if (typeof photoData === 'string' && photoData.startsWith('data:image/jpeg;base64,')) {
-        const base64Clean = photoData.split(',')[1];
-        const imageId = wb.addImage({ base64: base64Clean, extension: 'jpeg' });
-        ws.addImage(imageId, {
-          tl: { col: 8 + offsetXFrac, row: (rowNum - 1) + offsetYFrac },
-          ext: { width: photoWidthPx, height: photoHeightPx },
-          editAs: 'oneCell'
-        });
-      } else {
-        ws.getCell(rowNum, 9).value = '-';
-      }
+        const imageId = wb.addImage({ base64: photoData.split(',')[1], extension: 'jpeg' });
+        ws.addImage(imageId, { tl: { col: 8 + offsetXFrac, row: (rowNum - 1) + offsetYFrac }, ext: { width: photoWidthPx, height: photoHeightPx }, editAs: 'oneCell' });
+      } else ws.getCell(rowNum, 9).value = '-';
     });
 
     const buffer = await wb.xlsx.writeBuffer();
     const stamp = new Date().toISOString().slice(0, 10);
-    downloadBlob(
-      buffer,
-      `rekap_absensi_${cfg.paperKey.toLowerCase()}_${stamp}.xlsx`,
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-    );
+    downloadBlob(buffer, `rekap_absensi_${cfg.paperKey.toLowerCase()}_${stamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     showToast(`Excel .XLSX (${cfg.paperLabel}) dengan foto 3:4 di tengah berhasil diunduh.`);
   }
 
   function exportCSV(cfg = getExportPaperConfig(), rows = buildRows()) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap CSV.");
-    const { tanggal, jam } = getWIBParts();
-    const { maxNameLen } = getDynamicColumnWeights(rows);
+    const { tanggal, jam } = getWIBParts(), { maxNameLen } = getDynamicColumnWeights(rows);
     const header = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (URL/Data)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().replace(/"/g, '""');
-    const metaLines = [
-      `"REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`,
-      `"# Dicetak: ${clean(tanggal)} ${clean(jam)} WIB | Kertas: ${clean(cfg.paperLabel)} (${cfg.orientation}) | Lebar Nama Auto (Max ${maxNameLen} char)"`
-    ];
+    const metaLines = [`"REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`, `"# Dicetak: ${clean(tanggal)} ${clean(jam)} WIB | Kertas: ${clean(cfg.paperLabel)} (${cfg.orientation}) | Lebar Nama Auto (Max ${maxNameLen} char)"`];
     const csv = '\uFEFF' + [...metaLines, header, ...rows].map(r => Array.isArray(r) ? r.map(v => `"${clean(v)}"`).join(',') : r).join('\r\n');
     downloadBlob(csv, `rekap_absensi_${cfg.paperKey.toLowerCase()}.csv`, 'text/csv;charset=utf-8;');
     showToast(`CSV (${cfg.paperLabel}) berhasil diunduh.`);
@@ -3079,21 +2842,15 @@
 
   function exportExcelXLS(cfg = getExportPaperConfig(), rows = buildRows()) {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap XLS.");
-    const { tanggal, jam } = getWIBParts();
-    const { weights: colPercents, maxNameLen } = getDynamicColumnWeights(rows);
+    const { tanggal, jam } = getWIBParts(), { weights: colPercents, maxNameLen } = getDynamicColumnWeights(rows);
     const excelFontPt = maxNameLen > 34 ? 7.5 : maxNameLen > 24 ? 8.0 : 8.5;
     const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (3:4)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const rowsHtml = rows.map((r, idx) => {
-      const fotoCell = formatExcelPhotoCell(r[8]);
-      const status = r[11];
+      const fotoCell = formatExcelPhotoCell(r[8]), status = r[11];
       const bg = status === 'Tepat Waktu' ? '#e6f4ec' : status === 'Terlambat' ? '#fdecea' : (idx % 2 === 0 ? '#fff' : '#f7f9fc');
       const color = status === 'Tepat Waktu' ? '#1b7a43' : status === 'Terlambat' ? '#c62828' : '#56677d';
       const cells = [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], fotoCell, r[9], r[10], r[11], r[12]];
-      return `<tr style="height:54px;background:${bg};">${cells.map((c, ci) => {
-        const isLeft = ci === 1 || ci === 2;
-        const extra = ci === 11 ? `color:${color};font-weight:bold;` : (ci === 10 ? 'font-size:8pt;' : '');
-        return `<td style="vertical-align:middle;text-align:${isLeft ? 'left' : 'center'};font-size:${excelFontPt}pt;padding:3px 4px;border:1px solid #b5c3d6;${extra}">${ci === 8 ? c : escapeHtml(c)}</td>`;
-      }).join('')}</tr>`;
+      return `<tr style="height:54px;background:${bg};">${cells.map((c, ci) => `<td style="vertical-align:middle;text-align:${(ci === 1 || ci === 2) ? 'left' : 'center'};font-size:${excelFontPt}pt;padding:3px 4px;border:1px solid #b5c3d6;${ci === 11 ? `color:${color};font-weight:bold;` : (ci === 10 ? 'font-size:8pt;' : '')}">${ci === 8 ? c : escapeHtml(c)}</td>`).join('')}</tr>`;
     }).join('');
     const pageCss = `@page{size:${cfg.paperKey === 'FOLIO' ? '215mm 330mm' : cfg.paperKey} ${cfg.orientation};margin:6mm;}`;
     const html = `\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>${pageCss}table{width:100%;border-collapse:collapse;table-layout:fixed;}</style></head><body><table><colgroup>${colPercents.map(p => `<col style="width:${p.toFixed(2)}%;">`).join('')}</colgroup><tr><td colspan="13" style="height:30px;background:#071e49;color:#ffffff;border:1px solid #071e49;text-align:center;font-size:10.5pt;font-weight:bold;">REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr><tr><td colspan="13" style="height:20px;background:#f7f9fc;color:#56677d;border:1px solid #b5c3d6;text-align:center;font-size:8.5pt;">${escapeHtml(tanggal)} ${escapeHtml(jam)} WIB &bull; Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)})</td></tr><tr>${headers.map(h => `<th style="background:#071e49;color:#fff;font-size:8.5pt;padding:5px 4px;border:1px solid #071e49;text-align:center;">${escapeHtml(h)}</th>`).join('')}</tr>${rowsHtml}</table></body></html>`;
@@ -3106,8 +2863,7 @@
   function dataUrlToJpegBytes(dataUrl) {
     if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/jpeg;base64,')) return null;
     try {
-      const bin = atob(dataUrl.split(',')[1]);
-      const bytes = new Uint8Array(bin.length);
+      const bin = atob(dataUrl.split(',')[1]), bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       return bytes;
     } catch { return null; }
@@ -3119,13 +2875,11 @@
     const titles = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const tableW = pageW - margin * 2;
     const cols = titles.map((title, idx) => ({ title, w: (weights[idx] / 100) * tableW }));
-
     const wrapLines = (text, width, fontSize, maxLines = 3) => {
       const clean = String(text ?? '').replace(/\s+/g, ' ').trim();
       if (!clean) return ['-'];
       const maxChars = Math.max(4, Math.floor((width - 6) / (fontSize * 0.50)));
-      const lines = [];
-      let cur = '';
+      const lines = []; let cur = '';
       for (const w of clean.split(' ')) {
         const next = cur ? `${cur} ${w}` : w;
         if (next.length <= maxChars) cur = next;
@@ -3135,27 +2889,22 @@
       if (lines.length > maxLines) { const s = lines.slice(0, maxLines); s[maxLines - 1] = s[maxLines - 1].slice(0, Math.max(1, maxChars - 1)) + '.'; return s; }
       return lines;
     };
-
     const enc = new TextEncoder(), parts = [], offsets = [0], objDefs = [], pages = [];
     let byteLen = 0, nextId = 5, pageIdx = 0, cursor = 0;
     const prepared = rows.map(row => {
       const wrapped = [row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], '', row[9] || '-', row[10] || '-', row[11], row[12] || '-'].map((v, ci) => ci === 8 ? [] : wrapLines(v, cols[ci].w, 6.6, 3));
       return { row, wrapped, h: Math.max(baseRowH, Math.max(1, ...wrapped.map(l => l.length)) * 9.0 + 9) };
     });
-
     const titleText = 'REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2';
     const titleSize = Math.min(11.5, Math.max(8.5, tableW / 72));
     const titleX = margin + Math.max(8, (tableW - titleText.length * titleSize * 0.50) / 2);
-
     do {
-      const chunk = [];
-      let usedH = 0;
+      const chunk = []; let usedH = 0;
       while (cursor < prepared.length && (chunk.length === 0 || usedH + prepared[cursor].h <= pageH - 118)) { chunk.push(prepared[cursor]); usedH += prepared[cursor].h; cursor++; }
       const ops = [], xobjs = [];
       ops.push('0.03 0.12 0.29 rg', '0.03 0.12 0.29 RG', '0.8 w', `${margin} ${pageH - 50} ${tableW} 32 re B`);
       ops.push('1 1 1 rg', 'BT', `/F2 ${titleSize.toFixed(1)} Tf`, `${titleX.toFixed(1)} ${pageH - 38} Td`, `(${pdfEscape(titleText)}) Tj`, 'ET');
       ops.push('0.08 0.14 0.24 rg', 'BT', '/F1 8.0 Tf', `${margin} ${pageH - 63} Td`, `(${pdfEscape(`${meta.tanggal} | ${meta.jam} WIB | ${cfg.paperLabel} (${cfg.orientation}) | Total: ${meta.total} Tepat: ${meta.ok} Telat: ${meta.late} Belum: ${meta.wait}`)}) Tj`, 'ET');
-
       let y = pageH - 76, x = margin;
       ops.push('0.03 0.12 0.29 rg', `${margin} ${y - headerH} ${tableW} ${headerH} re f`, '0.45 0.52 0.62 RG', '0.5 w');
       cols.forEach(c => {
@@ -3164,23 +2913,18 @@
         x += c.w;
       });
       y -= headerH;
-
       chunk.forEach((item, idx) => {
         const { row, wrapped, h } = item;
         ops.push(row[11] === 'Tepat Waktu' ? '0.90 0.96 0.92 rg' : row[11] === 'Terlambat' ? '0.99 0.92 0.92 rg' : idx % 2 === 0 ? '1 1 1 rg' : '0.97 0.98 1 rg');
         ops.push(`${margin} ${y - h} ${tableW} ${h} re f`);
-        x = margin;
-        ops.push('0.65 0.72 0.80 RG', '0.5 w');
+        x = margin; ops.push('0.65 0.72 0.80 RG', '0.5 w');
         cols.forEach((c, ci) => {
           ops.push(`${x.toFixed(1)} ${(y - h).toFixed(1)} ${c.w.toFixed(1)} ${h} re S`);
           if (ci === 8) {
             const imgBytes = dataUrlToJpegBytes(row[8]);
             if (imgBytes) {
-              const imgId = nextId++;
-              objDefs.push({ id: imgId, bytes: imgBytes, w: 240, h: 320 });
-              xobjs.push(`/Im${imgId} ${imgId} 0 R`);
-              const drawH = Math.min(34, h - 6);
-              const drawW = Math.min(c.w - 5, drawH * 0.75);
+              const imgId = nextId++; objDefs.push({ id: imgId, bytes: imgBytes, w: 240, h: 320 }); xobjs.push(`/Im${imgId} ${imgId} 0 R`);
+              const drawH = Math.min(34, h - 6), drawW = Math.min(c.w - 5, drawH * 0.75);
               ops.push(`q ${drawW.toFixed(1)} 0 0 ${drawH.toFixed(1)} ${(x + (c.w - drawW) / 2).toFixed(1)} ${(y - h + (h - drawH) / 2).toFixed(1)} cm /Im${imgId} Do Q`);
             } else ops.push('0.08 0.14 0.24 rg', 'BT', '/F1 6.5 Tf', `${(x + c.w / 2 - 2).toFixed(1)} ${(y - h / 2 - 2).toFixed(1)} Td`, `(-) Tj`, 'ET');
           } else {
@@ -3200,10 +2944,8 @@
       ops.push('0.35 0.40 0.48 rg', 'BT', '/F1 8 Tf', `${margin} 12 Td`, `(${pdfEscape(`Halaman ${++pageIdx}`)}) Tj`, 'ET');
       pages.push({ pid: nextId++, cid: nextId++, content: ops.join('\n'), xobjs });
     } while (cursor < prepared.length);
-
     const pushChunk = chunk => { const b = typeof chunk === 'string' ? enc.encode(chunk) : chunk; parts.push(b); byteLen += b.length; };
     const pushObj = (id, hdr, body) => { offsets[id] = byteLen; pushChunk(`${id} 0 obj\n${hdr}`); pushChunk(body); pushChunk('\nendobj\n'); };
-
     pushChunk('%PDF-1.4\n');
     pushObj(1, '', enc.encode('<< /Type /Catalog /Pages 2 0 R >>'));
     pushObj(2, '', enc.encode(`<< /Type /Pages /Kids [${pages.map(p => `${p.pid} 0 R`).join(' ')}] /Count ${pages.length} >>`));
@@ -3211,12 +2953,10 @@
     pushObj(4, '', enc.encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'));
     objDefs.forEach(d => { pushObj(d.id, `<< /Type /XObject /Subtype /Image /Width ${d.w} /Height ${d.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${d.bytes.length} >>\nstream\n`, d.bytes); pushChunk('\nendstream'); });
     pages.forEach(p => {
-      const cBytes = enc.encode(p.content);
-      const xobjRes = p.xobjs.length ? ` /XObject << ${p.xobjs.join(' ')} >>` : '';
+      const cBytes = enc.encode(p.content), xobjRes = p.xobjs.length ? ` /XObject << ${p.xobjs.join(' ')} >>` : '';
       pushObj(p.pid, '', enc.encode(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(1)} ${pageH.toFixed(1)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >>${xobjRes} >> /Contents ${p.cid} 0 R >>`));
       pushObj(p.cid, `<< /Length ${cBytes.length} >>\nstream\n`, cBytes); pushChunk('\nendstream');
     });
-
     const xrefPos = byteLen, maxId = nextId - 1;
     let xref = `xref\n0 ${maxId + 1}\n0000000000 65535 f \n`;
     for (let i = 1; i <= maxId; i++) xref += `${String(offsets[i] || 0).padStart(10, '0')} 00000 n \n`;
@@ -3243,35 +2983,20 @@
   async function restoreSessionOnLoad() {
     const sess = getSession();
     if (!sess) return;
-
     if (sess.role === "admin") {
-      isAdminAuthenticated = true;
-      currentUserId = null;
-      editingUserId = null;
-      closeAdminNavMenu();
-      setContainerMode(false);
-      $('authSection').classList.add('hidden');
-      $('userDashboard').classList.add('hidden');
-      $('adminDashboard').classList.remove('hidden');
-      toggleOrderSlotsPanel(false);
-      syncOrderSlots12UI();
-      renderAdminTable();
+      isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
+      closeAdminNavMenu(); setContainerMode(false);
+      $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
+      toggleOrderSlotsPanel(false); syncOrderSlots12UI(); renderAdminTable();
       await pullFromCloud(false);
       return;
     }
-
     if (sess.role === "user" && sess.userId) {
       await pullFromCloud(false);
       DIVISION_SCHEDULES = loadDivisionSchedules();
-      const users = getUsers();
-      const user = users.find(u => u.id === sess.userId);
-      if (user) {
-        isAdminAuthenticated = false;
-        currentUserId = user.id;
-        renderUserDashboard();
-      } else {
-        clearSession();
-      }
+      const user = getUsers().find(u => u.id === sess.userId);
+      if (user) { isAdminAuthenticated = false; currentUserId = user.id; renderUserDashboard(); }
+      else clearSession();
     }
   }
 
