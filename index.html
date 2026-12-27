@@ -1008,6 +1008,7 @@
   const CLOUD_POLL_INTERVAL_MS = 12000;
   const CLOUD_PUSH_COOLDOWN_MS = 5000;
   const MANUAL_SYNC_COOLDOWN_MS = 2500;
+  const CLOUD_FETCH_TIMEOUT_MS = 7000;
 
   const DEFAULT_ADMIN_ID = "Admin";
   const DEFAULT_ADMIN_PIN = "1234";
@@ -1066,6 +1067,16 @@
     if (loadingCount === 0) $('globalLoading')?.classList.add('hidden');
   }
   async function withLoading(fn, title, sub) { showLoading(title, sub); try { return await fn(); } finally { hideLoading(); } }
+
+  async function fetchWithTimeout(url, options = {}, timeoutMs = CLOUD_FETCH_TIMEOUT_MS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      return await fetch(url, { ...options, signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  }
 
   const replaceDistribusiText = str => String(str || '').replace(/\b(Divisi\s+)?Distribusi\b/gi, 'Driver');
   const stripShiftTimeLabel = str => replaceDistribusiText(String(str || ''))
@@ -1150,7 +1161,7 @@
     try {
       const payload = JSON.stringify({ action: "session_state", event: eventType, role: record?.role || "", userId: record?.userId || "", updatedAt: record?.updatedAt || Date.now(), closedAt: record?.closedAt || null });
       if (navigator.sendBeacon) navigator.sendBeacon(API_URL, new Blob([payload], { type: "text/plain;charset=utf-8" }));
-      else fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: payload, keepalive: true }).catch(() => {});
+      else fetchWithTimeout(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: payload, keepalive: true }, 4000).catch(() => {});
     } catch {}
   }
   function saveSession(role, userId = null) {
@@ -1505,7 +1516,7 @@
     const remaining = [];
     for (const item of queue) {
       try {
-        const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(item) });
+        const res = await fetchWithTimeout(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(item) }, 5000);
         const data = await res.json().catch(() => null);
         if (data && data.ok === false) remaining.push(item);
       } catch { remaining.push(item); }
@@ -1518,9 +1529,13 @@
     isSyncingCloud = true; setCloudPill('Cloud: Sinkron...', false);
     try {
       await flushPendingMetaQueue();
-      const res = await fetch(`${API_URL}?action=sync`, { cache: "no-store" });
+      const res = await fetchWithTimeout(`${API_URL}?action=sync`, { cache: "no-store" });
       const data = await res.json();
-      if (!data || !data.ok) { setCloudPill('Cloud: Lokal', true); return; }
+      if (!data || !data.ok) {
+        setCloudPill('Cloud: Lokal', true);
+        if (showNotice) showToast("Respons cloud tidak valid; memakai data lokal.", "error");
+        return;
+      }
       let changed = false;
       const localMetaTs = Number(safeStorageGet(META_UPDATED_AT_KEY, '0') || '0'), remoteMetaTs = Number(data.metaUpdatedAt || 0);
       const hasPendingMeta = getPendingMetaQueue().length > 0;
@@ -1546,14 +1561,19 @@
       setCloudPill(hasPendingMeta ? `Cloud: Antre (${getPendingMetaQueue().length})` : 'Cloud: Tersinkron', hasPendingMeta);
       if (changed) applyRealtimeStorageSync(showNotice ? "Data tersinkronisasi dari database." : "");
       else if (showNotice) showToast("Database sudah paling baru.", "success");
-    } catch (_) { setCloudPill('Cloud: Offline', true); }
-    finally { isSyncingCloud = false; setCloudPill($('cloudSyncPill')?.getAttribute('title') || 'Cloud: Siap', getPendingMetaQueue().length > 0); }
+    } catch (_) {
+      setCloudPill('Cloud: Offline', true);
+      if (showNotice) showToast("Koneksi ke Google Sheets lambat/timeout; memakai data lokal.", "error");
+    } finally {
+      isSyncingCloud = false;
+      setCloudPill($('cloudSyncPill')?.getAttribute('title') || 'Cloud: Siap', getPendingMetaQueue().length > 0);
+    }
   }
   async function pushUsersToCloud(users) {
     if (!hasCloudApi()) return;
     lastCloudPushAt = Date.now(); setCloudPill('Cloud: Menyimpan...', false);
     try {
-      const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "save_users", users }) });
+      const res = await fetchWithTimeout(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "save_users", users }) });
       const data = await res.json().catch(() => null);
       if (data && data.ok === false) { setCloudPill('Cloud: Gagal', true); showToast("Gagal simpan ke cloud: " + (data.error || "error"), "error"); }
       else setCloudPill('Cloud: Tersinkron', false);
@@ -1566,7 +1586,7 @@
     if (!hasCloudApi()) return;
     lastCloudPushAt = Date.now(); setCloudPill('Cloud: Menyimpan...', false);
     try {
-      const res = await fetch(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(bodyObj) });
+      const res = await fetchWithTimeout(API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(bodyObj) });
       const data = await res.json().catch(() => null);
       if (data && data.ok === false) { const q = getPendingMetaQueue(); q.push(bodyObj); setPendingMetaQueue(q); }
       else setCloudPill('Cloud: Tersinkron', false);
@@ -2002,6 +2022,7 @@
     const email = ($('loginEmail')?.value || '').trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Masukkan e-mail yang valid.", "error");
     showLoading("Memeriksa Akun...", "Mengambil data terbaru dari database");
+    const safetyHide = setTimeout(() => hideLoading(true), CLOUD_FETCH_TIMEOUT_MS + 1500);
     try {
       await pullFromCloud(false, { bypassCooldown: true });
       DIVISION_SCHEDULES = loadDivisionSchedules();
@@ -2011,7 +2032,7 @@
       const block = getEntryBlockState(user, users);
       if (block.blocked) { updateLoginLockUI(); return showToast(`Login ditolak. Timer mundur ${toHMS(block.remainingSec)} (buka ${block.openTimeStr} WIB).`, "error"); }
       isAdminAuthenticated = false; currentUserId = user.id; saveSession("user", user.id); renderUserDashboard();
-    } finally { hideLoading(); }
+    } finally { clearTimeout(safetyHide); hideLoading(true); }
   }
 
   async function submitLoginAdmin() {
@@ -2086,9 +2107,7 @@
 
   async function resolveAreaName(lat, lon) {
     try {
-      const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 4500);
-      const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=16&addressdetails=1`, { signal: ctrl.signal, headers: { 'Accept-Language': 'id' } });
-      clearTimeout(timer);
+      const res = await fetchWithTimeout(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=16&addressdetails=1`, { headers: { 'Accept-Language': 'id' } }, 4500);
       if (!res.ok) throw new Error();
       const addr = (await res.json())?.address || {};
       const area = [addr.village || addr.suburb || addr.hamlet || addr.neighbourhood, addr.city_district || addr.district || addr.county, addr.city || addr.state].filter(Boolean);
@@ -2183,10 +2202,10 @@
     if (raw.startsWith('data:image/')) return await dataUrlToJpegCanvas(raw);
     const driveId = extractDriveIdFromUrl(raw);
     if (driveId && hasCloudApi()) {
-      try { const res = await fetch(`${API_URL}?action=photo&id=${encodeURIComponent(driveId)}`, { cache: 'no-store' }); const data = await res.json().catch(() => null); const cand = data?.dataUrl || data?.base64 || data?.url || ''; if (typeof cand === 'string' && cand.startsWith('data:image/')) { const jpeg = await dataUrlToJpegCanvas(cand); if (jpeg) return jpeg; } } catch (_) {}
+      try { const res = await fetchWithTimeout(`${API_URL}?action=photo&id=${encodeURIComponent(driveId)}`, { cache: 'no-store' }, 5000); const data = await res.json().catch(() => null); const cand = data?.dataUrl || data?.base64 || data?.url || ''; if (typeof cand === 'string' && cand.startsWith('data:image/')) { const jpeg = await dataUrlToJpegCanvas(cand); if (jpeg) return jpeg; } } catch (_) {}
     }
     for (const src of [...new Set([normalizePhotoUrl(raw), driveId ? `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveId)}` : '', raw].filter(Boolean))]) {
-      try { const res = await fetch(src, { mode: 'cors', cache: 'no-store' }); if (res.ok) { const blob = await res.blob(), url = URL.createObjectURL(blob), img = await loadImageWithCors(url, false); URL.revokeObjectURL(url); if (img) { const c = document.createElement('canvas'); c.width = 240; c.height = 320; const ctx = c.getContext('2d'), crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height); ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320); const jpeg = canvasToJpegDataUrl(c, 0.74); if (jpeg) return jpeg; } } } catch (_) {}
+      try { const res = await fetchWithTimeout(src, { mode: 'cors', cache: 'no-store' }, 5000); if (res.ok) { const blob = await res.blob(), url = URL.createObjectURL(blob), img = await loadImageWithCors(url, false); URL.revokeObjectURL(url); if (img) { const c = document.createElement('canvas'); c.width = 240; c.height = 320; const ctx = c.getContext('2d'), crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height); ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320); const jpeg = canvasToJpegDataUrl(c, 0.74); if (jpeg) return jpeg; } } } catch (_) {}
       const img = await loadImageWithCors(src, true); if (img) { const jpeg = await dataUrlToJpegCanvas(img.src); if (jpeg) return jpeg; }
     }
     return '';
@@ -2256,7 +2275,6 @@
     showToast(`XLS (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
   const pdfEscape = v => String(v ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-  function dataUrlToJpegBytes(dataUrl) { if (typeof dataUrl !== 'string' || !dataUrl.startsWith('data:image/jpeg;base64,')) return null; try { const bin = atob(dataUrl.split(',')[1]), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return bytes; } catch { return null; } }
   function buildPDFBlob(rows, meta, cfg) {
     const pageW = cfg.wPt, pageH = cfg.hPt, margin = 16, tableW = pageW - margin * 2, enc = new TextEncoder(), parts = [], offsets = [0];
     let byteLen = 0;
@@ -2297,9 +2315,17 @@
 
   async function restoreSessionOnLoad() {
     showLoading("Memuat Data Database...", "Menyinkronkan sesi & data dari Cloud");
+    const safetyHide = setTimeout(() => hideLoading(true), CLOUD_FETCH_TIMEOUT_MS + 1500);
     try {
       const sess = getSession();
-      if (!sess) { await pullFromCloud(false, { bypassCooldown: true }); DIVISION_SCHEDULES = loadDivisionSchedules(); syncDivisionSelectOptions(); syncSecuritySelectLabels(); updateLoginLockUI(); return; }
+      if (!sess) {
+        await pullFromCloud(false, { bypassCooldown: true });
+        DIVISION_SCHEDULES = loadDivisionSchedules();
+        syncDivisionSelectOptions();
+        syncSecuritySelectLabels();
+        updateLoginLockUI();
+        return;
+      }
       if (sess.role === "admin") {
         saveSession("admin"); isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
         closeAdminNavMenu(); setContainerMode(false);
@@ -2312,7 +2338,7 @@
         const user = getUsers().find(u => u.id === sess.userId);
         if (user) { isAdminAuthenticated = false; currentUserId = user.id; renderUserDashboard(); } else clearSession(false);
       }
-    } finally { hideLoading(true); }
+    } finally { clearTimeout(safetyHide); hideLoading(true); }
   }
 
   restoreSessionOnLoad();
