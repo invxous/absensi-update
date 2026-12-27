@@ -318,15 +318,93 @@
     .hadir-table th, .hadir-table td { padding: 7px 8px; font-size: var(--fs-sm); }
     .hadir-table td:nth-child(2) { text-align: left; font-weight: 600; }
 
+    /* Notifikasi selalu otomatis di tengah-tengah layar: ikon di atas, huruf di bawah */
     .toast {
-      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(20px);
-      background: rgba(71, 85, 105, 0.4); color: #000000; border: 1px solid rgba(15, 23, 42, 0.22);
-      backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
-      padding: 11px 18px; border-radius: 999px; font-size: var(--fs-sm); font-weight: 700;
-      opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease;
-      z-index: 2000; max-width: 92vw; text-align: center;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.95);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: rgba(241, 245, 249, 0.88);
+      color: #000000;
+      border: 1.5px solid rgba(15, 23, 42, 0.22);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      padding: 14px 22px;
+      border-radius: 18px;
+      font-size: var(--fs-sm);
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 4000;
+      max-width: min(92vw, 420px);
+      min-width: 148px;
+      text-align: center;
+      box-shadow: 0 14px 32px rgba(7, 30, 73, 0.2);
     }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+    .toast.is-success {
+      background: rgba(230, 244, 236, 0.92);
+      border-color: rgba(27, 122, 67, 0.45);
+      color: #0b2e19;
+    }
+    .toast.is-error {
+      background: rgba(253, 236, 234, 0.92);
+      border-color: rgba(198, 40, 40, 0.45);
+      color: #4a0d0d;
+    }
+    .toast-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      font-weight: 900;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+    .toast.is-success .toast-icon {
+      background: #1b7a43;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(27, 122, 67, 0.3);
+    }
+    .toast.is-error .toast-icon {
+      background: #c62828;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(198, 40, 40, 0.3);
+    }
+    .toast.show.is-success .toast-icon {
+      animation: toastCheckPop 0.42s cubic-bezier(0.22, 1.35, 0.36, 1) both;
+    }
+    .toast.show.is-error .toast-icon {
+      animation: toastCrossShake 0.42s ease-in-out both;
+    }
+    .toast-msg {
+      line-height: 1.35;
+      word-break: break-word;
+    }
+    @keyframes toastCheckPop {
+      0% { transform: scale(0.25) rotate(-25deg); opacity: 0; }
+      65% { transform: scale(1.18) rotate(4deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes toastCrossShake {
+      0%, 100% { transform: translateX(0) scale(1); }
+      20% { transform: translateX(-6px) scale(1.08); }
+      45% { transform: translateX(6px) scale(1.08); }
+      70% { transform: translateX(-4px) scale(1.03); }
+      90% { transform: translateX(3px) scale(1); }
+    }
 
     .loading-backdrop {
       position: fixed;
@@ -852,10 +930,10 @@
   </div>
 </div>
 
-<div id="globalLoading" class="loading-backdrop hidden" role="status" aria-live="polite" aria-busy="true">
+<div id="globalLoading" class="loading-backdrop" role="status" aria-live="polite" aria-busy="true">
   <div class="loading-card">
     <div class="mbg-spinner" aria-hidden="true"></div>
-    <div id="globalLoadingTitle" class="loading-title">Memproses Absensi...</div>
+    <div id="globalLoadingTitle" class="loading-title">Memuat Data Database...</div>
     <div id="globalLoadingSub" class="loading-sub">Menghubungkan ke Google Sheets &amp; Cloud</div>
   </div>
 </div>
@@ -879,7 +957,7 @@
   const PENDING_META_KEY = "sppg_pending_meta_queue";
   const USERS_STORAGE_KEY = "sppg_users";
   const SESSION_KEY = "sppg_active_session_v1";
-  const SESSION_GRACE_MS = 60 * 1000; // Jeda tetap login 1 menit setelah jendela tertutup
+  const SESSION_GRACE_MS = 60 * 1000;
   const SESSION_LOGOUT_FLAG_KEY = "sppg_session_logged_out_v1";
   const SESSION_CLOUD_SYNC_KEY = "sppg_session_cloud_sync_v1";
   const SYNC_CHANNEL_NAME = "sppg_realtime_sync";
@@ -1005,11 +1083,11 @@
   }
 
   async function triggerManualCloudSync() {
-    if (isSyncingCloud) return showToast("Sinkronisasi cloud sedang berjalan...");
+    if (isSyncingCloud) return showToast("Sinkronisasi cloud sedang berjalan...", "error");
     const now = Date.now();
-    if (now - lastManualSyncAt < MANUAL_SYNC_COOLDOWN_MS) return showToast("Tunggu sebentar sebelum sinkronkan ulang.");
+    if (now - lastManualSyncAt < MANUAL_SYNC_COOLDOWN_MS) return showToast("Tunggu sebentar sebelum sinkronkan ulang.", "error");
     lastManualSyncAt = now;
-    if (!hasCloudApi()) return showToast("URL Cloud belum dikonfigurasi.");
+    if (!hasCloudApi()) return showToast("URL Cloud belum dikonfigurasi.", "error");
     await withLoading(async () => {
       await flushPendingMetaQueue();
       await pullFromCloud(true, { bypassCooldown: true });
@@ -1268,18 +1346,18 @@
     slots.splice(index, 1);
     saveOrderSlots12(slots);
     renderAdminTable();
-    showToast(`Kolom prioritas "${removedName}" dihapus. Sisa ${slots.length} kolom.`);
+    showToast(`Kolom prioritas "${removedName}" dihapus. Sisa ${slots.length} kolom.`, "success");
   }
 
   function tambahSlotPrioritas() {
     if (!isAdminAuthenticated) return;
     const slots = getOrderSlots12();
     const avail = Object.keys(DIVISION_SCHEDULES);
-    if (!avail.length) return showToast("Belum ada divisi tersedia.");
+    if (!avail.length) return showToast("Belum ada divisi tersedia.", "error");
     slots.push(avail.find(c => !slots.includes(c)) || avail[0]);
     saveOrderSlots12(slots);
     renderAdminTable();
-    showToast(`Kolom prioritas ${slots.length} ditambahkan.`);
+    showToast(`Kolom prioritas ${slots.length} ditambahkan.`, "success");
   }
 
   function simpanUrutanManual12Kolom(silent = false) {
@@ -1287,7 +1365,7 @@
     const selects = [...($('orderSlots12Grid')?.querySelectorAll('select') || [])];
     saveOrderSlots12(selects.map(sel => sel.value).filter(Boolean));
     renderAdminTable();
-    if (!silent) showToast("Urutan kolom tabel database diperbarui.");
+    if (!silent) showToast("Urutan kolom tabel database diperbarui.", "success");
   }
 
   function resetUrutanOtomatis12Kolom() {
@@ -1297,7 +1375,7 @@
     const base = [...DEFAULT_12_COLUMN_ORDER, ...customCodes.filter(c => !DEFAULT_12_COLUMN_ORDER.includes(c))];
     saveOrderSlots12(base);
     renderAdminTable();
-    showToast("Urutan kolom dikembalikan ke default.");
+    showToast("Urutan kolom dikembalikan ke default.", "success");
   }
 
   function buildSchedulesObject(source, deletedCodes = getDeletedDivisions()) {
@@ -1403,13 +1481,31 @@
   let currentGPS = null, currentAreaName = null, toastTimer = null;
   let authPage = 0, dragStartX = 0, dragStartY = 0, dragDeltaX = 0, isDragging = false, isHorizontalGesture = false;
 
-  function showToast(msg) {
+  function detectToastType(msg, forcedType) {
+    if (forcedType === 'success' || forcedType === 'error') return forcedType;
+    const s = String(msg || '').toLowerCase();
+    const failPatterns = [
+      'gagal', 'salah', 'ditolak', 'tidak valid', 'tidak ditemukan',
+      'tidak ada', 'terganggu', 'penuh', 'belum', 'error', 'offline', 'terkunci'
+    ];
+    if (failPatterns.some(p => s.includes(p))) return 'error';
+    return 'success';
+  }
+
+  function showToast(msg, type = 'auto') {
     const el = $('toast');
     if (!el) return;
-    el.textContent = msg;
+    const resolvedType = detectToastType(msg, type);
+    const iconChar = resolvedType === 'error' ? '&times;' : '&#10003;';
+    el.classList.remove('is-success', 'is-error', 'show');
+    el.classList.add(resolvedType === 'error' ? 'is-error' : 'is-success');
+    el.innerHTML = `<span class="toast-icon" aria-hidden="true">${iconChar}</span><span class="toast-msg">${escapeHtml(msg)}</span>`;
+    void el.offsetWidth;
     el.classList.add('show');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+    toastTimer = setTimeout(() => {
+      el.classList.remove('show');
+    }, 3200);
   }
 
   function compute34CropRect(srcW, srcH) {
@@ -1522,8 +1618,6 @@
       $('btnUlangFoto')?.classList.remove('hidden');
       $('btnBukaKameraHp')?.classList.add('hidden');
       setAbsenSaveButtonVisible(true);
-      const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
-      showToast(`Foto 3:4 siap (${shot.width}×${shot.height}, ~${kb} KB).`);
     }).catch(err => {
       pendingAbsenPhotoData = null;
       if ($('nativePhotoHint')) {
@@ -1532,7 +1626,7 @@
         if (txt) txt.textContent = 'Belum ada Poto';
       }
       setAbsenSaveButtonVisible(false);
-      showToast(err.message || 'Gagal memproses foto.');
+      showToast(err.message || 'Gagal memproses foto.', "error");
     });
   }
 
@@ -1620,7 +1714,7 @@
 
       setCloudPill(hasPendingMeta ? `Cloud: Antre (${getPendingMetaQueue().length})` : 'Cloud: Tersinkron', hasPendingMeta);
       if (changed) applyRealtimeStorageSync(showNotice ? "Data tersinkronisasi dari database." : "");
-      else if (showNotice) showToast("Database sudah paling baru.");
+      else if (showNotice) showToast("Database sudah paling baru.", "success");
     } catch (_) {
       setCloudPill('Cloud: Offline', true);
     } finally {
@@ -1640,11 +1734,11 @@
         body: JSON.stringify({ action: "save_users", users })
       });
       const data = await res.json().catch(() => null);
-      if (data && data.ok === false) { setCloudPill('Cloud: Gagal', true); showToast("Gagal simpan ke cloud: " + (data.error || "error")); }
+      if (data && data.ok === false) { setCloudPill('Cloud: Gagal', true); showToast("Gagal simpan ke cloud: " + (data.error || "error"), "error"); }
       else setCloudPill('Cloud: Tersinkron', false);
     } catch (_) {
       setCloudPill('Cloud: Antre', true);
-      showToast("Koneksi cloud terganggu; tersimpan lokal sementara.");
+      showToast("Koneksi cloud terganggu; tersimpan lokal sementara.", "error");
     }
   }
 
@@ -1676,7 +1770,6 @@
 
   function startCloudPolling() {
     if (cloudPollTimer) clearInterval(cloudPollTimer);
-    pullFromCloud(false);
     cloudPollTimer = setInterval(() => { if (document.visibilityState === 'visible') pullFromCloud(false); }, CLOUD_POLL_INTERVAL_MS);
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') pullFromCloud(false); });
   }
@@ -1734,7 +1827,7 @@
   }
 
   function bukaModalDivisiBaru() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menambah divisi baru.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menambah divisi baru.", "error");
     $('newDivName').value = ''; $('newDivStart').value = '08:00'; $('newDivHours').value = '8';
     $('newDivTwoShift').checked = false; $('newDivNightStart').value = '20:00'; $('newDivNightWrap').classList.add('hidden');
     toggleModal('modalDivisiBaru', true);
@@ -1742,18 +1835,18 @@
   }
 
   function simpanDivisiBaru() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menambah divisi baru.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menambah divisi baru.", "error");
     const name = stripShiftTimeLabel($('newDivName').value.trim());
     const start = normalizeTimeHHMM($('newDivStart').value);
     const workHours = Number($('newDivHours').value);
     const isSecurity = $('newDivTwoShift').checked;
     const nightStart = normalizeTimeHHMM($('newDivNightStart').value) || '20:00';
-    if (name.length < 2) return showToast("Masukkan nama divisi baru minimal 2 karakter.");
-    if (!start) return showToast("Format jam absen masuk tidak valid.");
-    if (!Number.isFinite(workHours) || workHours < 1 || workHours > 24) return showToast("Durasi kerja harus 1–24 jam.");
+    if (name.length < 2) return showToast("Masukkan nama divisi baru minimal 2 karakter.", "error");
+    if (!start) return showToast("Format jam absen masuk tidak valid.", "error");
+    if (!Number.isFinite(workHours) || workHours < 1 || workHours > 24) return showToast("Durasi kerja harus 1–24 jam.", "error");
     const code = normalizeDivisionCode(name);
-    if (!code) return showToast("Nama divisi tidak valid.");
-    if (DIVISION_SCHEDULES[code] && !DIVISION_SCHEDULES[code].isCustom) return showToast("Kode divisi bentrok dengan divisi bawaan.");
+    if (!code) return showToast("Nama divisi tidak valid.", "error");
+    if (DIVISION_SCHEDULES[code] && !DIVISION_SCHEDULES[code].isCustom) return showToast("Kode divisi bentrok dengan divisi bawaan.", "error");
     const deleted = setDeletedDivisions(getDeletedDivisions().filter(d => d !== code));
     const nextOverrides = { ...DIVISION_SCHEDULES, [code]: { name, start, ...(isSecurity ? { nightStart } : {}), workHours, isSecurity, isCustom: true } };
     const curSlots = getOrderSlots12();
@@ -1761,14 +1854,14 @@
     safeStorageSet(ADMIN_ORDER_SLOTS_KEY, JSON.stringify(mergedSlots));
     saveScheduleConfig(nextOverrides, deleted, { extraOrderSlots: mergedSlots });
     toggleModal('modalDivisiBaru', false);
-    showToast(`Divisi "${name}" ditambahkan & tersinkronisasi.`);
+    showToast(`Divisi "${name}" ditambahkan & tersinkronisasi.`, "success");
   }
 
   function hapusDivisiJadwal(code) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menghapus divisi.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menghapus divisi.", "error");
     const targetCode = normalizeDivisionCode(code), div = DIVISION_SCHEDULES[targetCode];
-    if (!div) return showToast("Divisi tidak ditemukan.");
-    if (Object.keys(DIVISION_SCHEDULES).length <= 1) return showToast("Minimal harus ada 1 divisi aktif.");
+    if (!div) return showToast("Divisi tidak ditemukan.", "error");
+    if (Object.keys(DIVISION_SCHEDULES).length <= 1) return showToast("Minimal harus ada 1 divisi aktif.", "error");
     if (!confirm(`Hapus divisi "${div.name}"?`)) return;
     const fallbackCode = getFallbackDivisionCode(targetCode), users = getUsers();
     users.forEach(u => {
@@ -1783,11 +1876,11 @@
     delete nextOverrides[targetCode];
     saveScheduleConfig(nextOverrides, deleted);
     bukaModalJadwalDivisi();
-    showToast(`Divisi "${div.name}" dihapus.`);
+    showToast(`Divisi "${div.name}" dihapus.`, "success");
   }
 
   function bukaModalJadwalDivisi() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengatur jadwal divisi.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengatur jadwal divisi.", "error");
     DIVISION_SCHEDULES = loadDivisionSchedules();
     const entries = Object.entries(DIVISION_SCHEDULES), canDeleteAny = entries.length > 1;
     $('schedEditorList').innerHTML = entries.map(([code, cur]) => {
@@ -1835,31 +1928,31 @@
   }
 
   function simpanJadwalDivisi() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan jadwal.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan jadwal.", "error");
     const next = {};
     for (const [code, cur] of Object.entries(DIVISION_SCHEDULES)) {
       const startVal = normalizeTimeHHMM($(`schedStart_${code}`)?.value);
-      if (!startVal) return showToast(`Format jam masuk ${cur.name} tidak valid.`);
+      if (!startVal) return showToast(`Format jam masuk ${cur.name} tidak valid.`, "error");
       if (cur.isSecurity) {
         const nightVal = normalizeTimeHHMM($(`schedNight_${code}`)?.value);
-        if (!nightVal) return showToast(`Format jam malam ${cur.name} tidak valid.`);
+        if (!nightVal) return showToast(`Format jam malam ${cur.name} tidak valid.`, "error");
         next[code] = { name: cur.name, start: startVal, nightStart: nightVal, workHours: cur.workHours, isSecurity: true, isCustom: cur.isCustom };
       } else {
         const hrs = Number($(`schedHours_${code}`)?.value);
-        if (!Number.isFinite(hrs) || hrs < 1 || hrs > 24) return showToast(`Durasi jam ${cur.name} harus 1–24 jam.`);
+        if (!Number.isFinite(hrs) || hrs < 1 || hrs > 24) return showToast(`Durasi jam ${cur.name} harus 1–24 jam.`, "error");
         next[code] = { name: cur.name, start: startVal, workHours: hrs, isSecurity: false, isCustom: cur.isCustom };
       }
     }
     saveScheduleConfig(next);
     toggleModal('modalJadwalDivisi', false);
-    showToast("Jam absen masuk semua divisi diperbarui & tersinkronisasi.");
+    showToast("Jam absen masuk semua divisi diperbarui & tersinkronisasi.", "success");
   }
 
   function resetJadwalDivisiDefault() {
     if (!isAdminAuthenticated || !confirm("Kembalikan semua divisi & jam absen masuk ke default?")) return;
     saveScheduleConfig(DEFAULT_DIVISION_SCHEDULES, setDeletedDivisions([]), { extraOrderSlots: DEFAULT_12_COLUMN_ORDER });
     bukaModalJadwalDivisi();
-    showToast("Semua divisi & jadwal dikembalikan ke default.");
+    showToast("Semua divisi & jadwal dikembalikan ke default.", "success");
   }
 
   function getAdminCreds() {
@@ -1871,7 +1964,7 @@
   }
 
   function bukaModalPengaturanAdmin() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengubah pengaturan.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengubah pengaturan.", "error");
     const creds = getAdminCreds();
     $('cfgCurrentPin').value = ''; $('cfgNewUserId').value = creds.id; $('cfgNewPin').value = ''; $('cfgConfirmPin').value = '';
     toggleModal('modalPengaturanAdmin', true);
@@ -1879,20 +1972,20 @@
   }
 
   function simpanPengaturanAdmin() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengubah pengaturan.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengubah pengaturan.", "error");
     const creds = getAdminCreds(), currentPin = $('cfgCurrentPin').value.trim(), newId = $('cfgNewUserId').value.trim(), newPin = $('cfgNewPin').value.trim(), confirmPin = $('cfgConfirmPin').value.trim();
-    if (currentPin !== creds.pin) return showToast("PIN admin saat ini salah.");
-    if (newId.length < 3) return showToast("User ID minimal 3 karakter.");
-    if (!/^\d{4,12}$/.test(newPin)) return showToast("PIN baru harus 4–12 digit angka.");
-    if (newPin !== confirmPin) return showToast("Konfirmasi PIN baru tidak cocok.");
+    if (currentPin !== creds.pin) return showToast("PIN admin saat ini salah.", "error");
+    if (newId.length < 3) return showToast("User ID minimal 3 karakter.", "error");
+    if (!/^\d{4,12}$/.test(newPin)) return showToast("PIN baru harus 4–12 digit angka.", "error");
+    if (newPin !== confirmPin) return showToast("Konfirmasi PIN baru tidak cocok.", "error");
     safeStorageSet(ADMIN_CREDS_KEY, JSON.stringify({ id: newId, pin: newPin }));
     $('adminIdInput').value = '';
     toggleModal('modalPengaturanAdmin', false);
-    showToast("User ID dan PIN admin berhasil diperbarui.");
+    showToast("User ID dan PIN admin berhasil diperbarui.", "success");
   }
 
   function bukaModalDaftarAkun() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang bisa mendaftarkan akun.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang bisa mendaftarkan akun.", "error");
     syncDivisionSelectOptions();
     $('regNama').value = ''; $('regEmail').value = '';
     $('regShift').value = DIVISION_SCHEDULES.KETUA?.name || Object.values(DIVISION_SCHEDULES)[0]?.name || '';
@@ -1901,7 +1994,7 @@
   }
 
   function mulaiEditBaris(id) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengedit data relawan.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengedit data relawan.", "error");
     editingUserId = id;
     renderAdminTable();
     setTimeout(() => $(`editNama_${id}`)?.focus(), 60);
@@ -1912,13 +2005,13 @@
   const toggleEditCustomTime = id => { $(`editCustomFields_${id}`)?.classList.toggle('hidden', !Boolean($(`editCustomTime_${id}`)?.checked)); };
 
   function simpanEditBaris(id) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan perubahan.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan perubahan.", "error");
     const nama = ($(`editNama_${id}`)?.value || '').trim(), email = ($(`editEmail_${id}`)?.value || '').trim().toLowerCase();
     const code = $(`editDiv_${id}`)?.value || getFallbackDivisionCode(null);
     const def = DIVISION_SCHEDULES[code] || DIVISION_SCHEDULES[getFallbackDivisionCode(null)] || DEFAULT_DIVISION_SCHEDULES.KETUA;
     const areaLokasiMasuk = ($(`editArea_${id}`)?.value || '').trim(), lokasiMasuk = ($(`editCoord_${id}`)?.value || '').trim();
     const statusInput = $(`editStatus_${id}`)?.value || 'AUTO', catatan = ($(`editCatatan_${id}`)?.value || '').trim();
-    if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Lengkapi nama dan e-mail valid.");
+    if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Lengkapi nama dan e-mail valid.", "error");
 
     const normTime = v => {
       const s = String(v || '').trim();
@@ -1928,18 +2021,18 @@
       return 'INVALID';
     };
     const masuk = normTime($(`editMasuk_${id}`)?.value), pulang = normTime($(`editPulang_${id}`)?.value);
-    if (masuk === 'INVALID' || pulang === 'INVALID') return showToast("Format jam masuk/pulang harus HH:MM atau HH:MM:SS.");
+    if (masuk === 'INVALID' || pulang === 'INVALID') return showToast("Format jam masuk/pulang harus HH:MM atau HH:MM:SS.", "error");
 
     const useCustom = Boolean($(`editCustomTime_${id}`)?.checked);
     const customStart = normalizeTimeHHMM($(`editStart_${id}`)?.value);
     const customHours = Number($(`editHours_${id}`)?.value);
-    if (useCustom && !customStart) return showToast("Format jam masuk kustom relawan tidak valid (HH:MM).");
-    if (useCustom && (!Number.isFinite(customHours) || customHours < 1 || customHours > 24)) return showToast("Durasi kerja kustom harus 1–24 jam.");
+    if (useCustom && !customStart) return showToast("Format jam masuk kustom relawan tidak valid (HH:MM).", "error");
+    if (useCustom && (!Number.isFinite(customHours) || customHours < 1 || customHours > 24)) return showToast("Durasi kerja kustom harus 1–24 jam.", "error");
 
     const users = getUsers();
-    if (users.some(u => u.id !== id && String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah digunakan relawan lain.");
+    if (users.some(u => u.id !== id && String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah digunakan relawan lain.", "error");
     const idx = users.findIndex(u => u.id === id);
-    if (idx === -1) return showToast("Data relawan tidak ditemukan.");
+    if (idx === -1) return showToast("Data relawan tidak ditemukan.", "error");
 
     const isSec = Boolean(def.isSecurity);
     const secShift = isSec ? (($(`editSec_${id}`)?.value === 'MALAM') ? 'MALAM' : 'PAGI') : null;
@@ -1959,15 +2052,14 @@
     if (!saveUsers(users)) return;
     editingUserId = null;
     renderAdminTable();
-    showToast(`Data & jam masuk "${nama}" tersimpan.`);
+    showToast(`Data & jam masuk "${nama}" tersimpan.`, "success");
   }
 
   function bukaModalEditPenuh(id) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengedit data relawan.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengedit data relawan.", "error");
     const u = getUsers().find(x => x.id === id);
-    if (!u) return showToast("Data relawan tidak ditemukan.");
+    if (!u) return showToast("Data relawan tidak ditemukan.", "error");
     const divCode = detectDivision(u), sched = getSchedule(u);
-    const secDef = DIVISION_SCHEDULES.KEAMANAN || DEFAULT_DIVISION_SCHEDULES.KEAMANAN;
 
     $('editFullId').value = u.id;
     $('editFullNama').value = u.nama || '';
@@ -2019,8 +2111,8 @@
       const prev = $('editFullFotoPreview');
       prev.src = shot.dataUrl; prev.classList.remove('hidden');
       const kb = Math.round(estimateDataUrlBytes(shot.dataUrl) / 1024);
-      showToast(`Foto 3:4 (${shot.width}×${shot.height}, ~${kb} KB) siap disimpan.`);
-    }).catch(err => showToast(err.message));
+      showToast(`Foto 3:4 (${shot.width}×${shot.height}, ~${kb} KB) siap disimpan.`, "success");
+    }).catch(err => showToast(err.message, "error"));
   }
 
   function hapusFotoFullEdit() {
@@ -2031,11 +2123,11 @@
   }
 
   function simpanEditPenuhRelawan() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan perubahan.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menyimpan perubahan.", "error");
     const id = $('editFullId').value, nama = $('editFullNama').value.trim(), email = $('editFullEmail').value.trim().toLowerCase();
     const code = $('editFullDiv').value || getFallbackDivisionCode(null);
     const def = DIVISION_SCHEDULES[code] || DIVISION_SCHEDULES[getFallbackDivisionCode(null)] || DEFAULT_DIVISION_SCHEDULES.KETUA;
-    if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Lengkapi nama dan e-mail valid.");
+    if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Lengkapi nama dan e-mail valid.", "error");
 
     const normTime = v => {
       const s = String(v || '').trim();
@@ -2045,18 +2137,18 @@
       return 'INVALID';
     };
     const masuk = normTime($('editFullMasuk').value), pulang = normTime($('editFullPulang').value);
-    if (masuk === 'INVALID' || pulang === 'INVALID') return showToast("Format jam masuk/pulang harus HH:MM atau HH:MM:SS.");
+    if (masuk === 'INVALID' || pulang === 'INVALID') return showToast("Format jam masuk/pulang harus HH:MM atau HH:MM:SS.", "error");
 
     const useCustom = Boolean($('editFullCustom').checked);
     const customStart = normalizeTimeHHMM($('editFullStart').value);
     const customHours = Number($('editFullHours').value);
-    if (useCustom && !customStart) return showToast("Format jam masuk kustom tidak valid.");
-    if (useCustom && (!Number.isFinite(customHours) || customHours < 1 || customHours > 24)) return showToast("Durasi kerja kustom harus 1–24 jam.");
+    if (useCustom && !customStart) return showToast("Format jam masuk kustom tidak valid.", "error");
+    if (useCustom && (!Number.isFinite(customHours) || customHours < 1 || customHours > 24)) return showToast("Durasi kerja kustom harus 1–24 jam.", "error");
 
     const users = getUsers();
-    if (users.some(u => u.id !== id && String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah digunakan relawan lain.");
+    if (users.some(u => u.id !== id && String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah digunakan relawan lain.", "error");
     const idx = users.findIndex(u => u.id === id);
-    if (idx === -1) return showToast("Data relawan tidak ditemukan.");
+    if (idx === -1) return showToast("Data relawan tidak ditemukan.", "error");
 
     const isSec = Boolean(def.isSecurity);
     const secShift = isSec ? ($('editFullSec').value === 'MALAM' ? 'MALAM' : 'PAGI') : null;
@@ -2078,7 +2170,7 @@
     pendingFullFotoData = undefined;
     toggleModal('modalEditRelawan', false);
     renderAdminTable();
-    showToast(`Perubahan penuh untuk "${nama}" tersimpan & disinkronkan.`);
+    showToast(`Perubahan penuh untuk "${nama}" tersimpan & disinkronkan.`, "success");
   }
 
   function setAuthPage(page) {
@@ -2314,7 +2406,7 @@
     if (!$('modalJadwalDivisi').classList.contains('hidden')) bukaModalJadwalDivisi();
     updateLoginLockUI();
     updateUserDashLockUI();
-    if (notifyMsg) showToast(notifyMsg);
+    if (notifyMsg) showToast(notifyMsg, "success");
   }
 
   window.addEventListener('storage', e => {
@@ -2340,7 +2432,7 @@
   function saveUsers(users, opts = {}) {
     syncSecurityShifts(users);
     if (!safeStorageSet(USERS_STORAGE_KEY, JSON.stringify(users))) {
-      showToast("Penyimpanan lokal penuh. Lakukan Atur ulang.");
+      showToast("Penyimpanan lokal penuh. Lakukan Atur ulang.", "error");
       return false;
     }
     if (!opts.skipBroadcast) broadcastSync('users_updated');
@@ -2354,14 +2446,14 @@
     : { row: 'row-wait', badge: 'bg-wait', time: '' };
 
   function daftarAkun() {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang bisa mendaftarkan akun.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang bisa mendaftarkan akun.", "error");
     const nama = $('regNama').value.trim(), email = $('regEmail').value.trim().toLowerCase(), rawDiv = $('regShift').value.trim();
-    if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Lengkapi nama dan e-mail valid.");
+    if (!nama || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Lengkapi nama dan e-mail valid.", "error");
     const code = resolveDivisionFromInput(rawDiv);
-    if (!code) return showToast("Pilih atau ketik nama divisi yang valid.");
+    if (!code) return showToast("Pilih atau ketik nama divisi yang valid.", "error");
     const def = DIVISION_SCHEDULES[code] || DIVISION_SCHEDULES[getFallbackDivisionCode(null)] || DEFAULT_DIVISION_SCHEDULES.KETUA;
     const users = getUsers();
-    if (users.some(u => String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah terdaftar.");
+    if (users.some(u => String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah terdaftar.", "error");
     const label = formatShiftLabelDisplay(def.name, def.isSecurity, 'PAGI');
     users.push({ id: 'rel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), nama, email, divisionCode: code, divisi: def.name, shiftLabel: label, shiftStart: def.start, workHours: def.workHours, customSchedule: false, securityShift: def.isSecurity ? 'PAGI' : null, masuk: null, pulang: null, status: 'Belum Hadir', statusManual: false, fotoMasuk: null, lokasiMasuk: null, areaLokasiMasuk: null, catatan: '' });
     if (!saveUsers(users)) return;
@@ -2369,28 +2461,33 @@
     if (def.isCustom && !curSlots.includes(code)) saveOrderSlots12([...curSlots, code]);
     toggleModal('modalDaftarAkun', false);
     renderAdminTable();
-    showToast(`Akun "${nama}" (${def.name}) tersimpan & otomatis masuk tabel.`);
+    showToast(`Akun "${nama}" (${def.name}) tersimpan & otomatis masuk tabel.`, "success");
   }
 
   async function loginDenganEmail() {
     const email = ($('loginEmail')?.value || '').trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Masukkan e-mail yang valid.");
-    await withLoading(() => pullFromCloud(false), "Memeriksa Akun...", "Menyinkronkan jadwal divisi SPPG");
-    DIVISION_SCHEDULES = loadDivisionSchedules();
-    const users = getUsers();
-    syncSecurityShifts(users);
-    const user = users.find(u => String(u.email || '').trim().toLowerCase() === email);
-    if (!user) return showToast("E-mail belum didaftarkan oleh admin.");
-    const block = getEntryBlockState(user, users);
-    if (block.blocked) { updateLoginLockUI(); return showToast(`Login ditolak. Timer mundur ${toHMS(block.remainingSec)} (buka ${block.openTimeStr} WIB).`); }
-    isAdminAuthenticated = false; currentUserId = user.id;
-    saveSession("user", user.id);
-    renderUserDashboard();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Masukkan e-mail yang valid.", "error");
+    showLoading("Memeriksa Akun...", "Mengambil data terbaru dari database");
+    try {
+      await pullFromCloud(false, { bypassCooldown: true });
+      DIVISION_SCHEDULES = loadDivisionSchedules();
+      const users = getUsers();
+      syncSecurityShifts(users);
+      const user = users.find(u => String(u.email || '').trim().toLowerCase() === email);
+      if (!user) return showToast("E-mail belum didaftarkan oleh admin.", "error");
+      const block = getEntryBlockState(user, users);
+      if (block.blocked) { updateLoginLockUI(); return showToast(`Login ditolak. Timer mundur ${toHMS(block.remainingSec)} (buka ${block.openTimeStr} WIB).`, "error"); }
+      isAdminAuthenticated = false; currentUserId = user.id;
+      saveSession("user", user.id);
+      renderUserDashboard();
+    } finally {
+      hideLoading();
+    }
   }
 
   async function submitLoginAdmin() {
     const creds = getAdminCreds();
-    if ($('adminIdInput').value.trim() !== creds.id || $('adminPinInput').value.trim() !== creds.pin) return showToast("User ID atau PIN Admin salah.");
+    if ($('adminIdInput').value.trim() !== creds.id || $('adminPinInput').value.trim() !== creds.pin) return showToast("User ID atau PIN Admin salah.", "error");
     isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
     saveSession("admin");
     closeAdminNavMenu(); setContainerMode(false);
@@ -2398,7 +2495,7 @@
     toggleOrderSlotsPanel(false);
     syncOrderSlots12UI();
     renderAdminTable();
-    await withLoading(() => pullFromCloud(true), "Memuat Dashboard Admin...", "Menghubungkan ke Google Sheets & Cloud");
+    await withLoading(() => pullFromCloud(true, { bypassCooldown: true }), "Memuat Dashboard Admin...", "Menghubungkan ke Google Sheets & Cloud");
   }
 
   function logout() {
@@ -2418,26 +2515,26 @@
     const users = getUsers(), idx = users.findIndex(u => u.id === currentUserId);
     if (idx === -1 || !DIVISION_SCHEDULES[detectDivision(users[idx])]?.isSecurity) return;
     const conflict = getEntryBlockState(users[idx], users);
-    if (conflict.blocked && conflict.kind === 'SECURITY') return showToast(`Shift terkunci otomatis karena ${conflict.activePeer.nama} sudah masuk.`);
+    if (conflict.blocked && conflict.kind === 'SECURITY') return showToast(`Shift terkunci otomatis karena ${conflict.activePeer.nama} sudah masuk.`, "error");
     const [code, start] = $('securityShiftSelect').value.split('|');
     const secDef = DIVISION_SCHEDULES[detectDivision(users[idx])];
     users[idx].securityShift = code; users[idx].customSchedule = false; users[idx].shiftStart = start; users[idx].workHours = secDef.workHours;
     users[idx].shiftLabel = getSchedule(users[idx]).label;
     if (users[idx].masuk && !users[idx].statusManual) users[idx].status = hitungStatusMasuk(users[idx].masuk, start);
     saveUsers(users); renderUserDashboard();
-    showToast(`Shift diperbarui ke ${code === 'MALAM' ? 'Malam' : 'Pagi'}.`);
+    showToast(`Shift diperbarui ke ${code === 'MALAM' ? 'Malam' : 'Pagi'}.`, "success");
   }
 
   function absenPulangUser() {
     const users = getUsers(), idx = users.findIndex(u => u.id === currentUserId);
     if (idx === -1) return;
-    if (!users[idx].masuk) return showToast("Anda belum absen masuk.");
-    if (users[idx].pulang) return showToast("Absen pulang sudah tercatat.");
+    if (!users[idx].masuk) return showToast("Anda belum absen masuk.", "error");
+    if (users[idx].pulang) return showToast("Absen pulang sudah tercatat.", "error");
     const { jam } = getWIBParts();
     users[idx].pulang = jam;
     saveUsers(users);
     renderUserDashboard();
-    showToast(`Absen pulang tercatat jam ${jam} WIB.`);
+    showToast(`Absen pulang tercatat jam ${jam} WIB.`, "success");
   }
 
   function renderDaftarHadirDashboard(users) {
@@ -2513,7 +2610,7 @@
     if (!user) return;
     if (getEntryBlockState(user, users).blocked) {
       updateUserDashLockUI();
-      return showToast("Absen masuk belum tersedia.");
+      return showToast("Absen masuk belum tersedia.", "error");
     }
 
     pendingAbsenPhotoData = null;
@@ -2561,9 +2658,8 @@
       tutupModalAbsenMasuk();
       return updateUserDashLockUI();
     }
-    if (!pendingAbsenPhotoData) return showToast("Ambil foto terlebih dahulu.");
+    if (!pendingAbsenPhotoData) return showToast("Ambil foto terlebih dahulu.", "error");
 
-    const kb = Math.round(estimateDataUrlBytes(pendingAbsenPhotoData) / 1024);
     const { jam } = getWIBParts();
     Object.assign(users[idx], {
       divisi: sched.name, shiftLabel: sched.label, shiftStart: sched.start, workHours: sched.workHours,
@@ -2575,7 +2671,7 @@
     saveUsers(users);
     tutupModalAbsenMasuk();
     renderUserDashboard();
-    showToast(`Absen masuk (${users[idx].status}) jam ${jam} • Foto 3:4 (~${kb} KB).`);
+    showToast(`Absen masuk (${users[idx].status}) jam ${jam} WIB.`, "success");
   }
 
   function getSortedAdminUsers(users) {
@@ -2613,11 +2709,9 @@
     const rows = getSortedAdminUsers(
       all.filter(u => (!q || [u.nama, u.email, u.catatan, u.areaLokasiMasuk, getSchedule(u).label].some(v => String(v || '').toLowerCase().includes(q))) && (sFilter === 'ALL' || u.status === sFilter))
     );
-    const secDefDefault = DIVISION_SCHEDULES.KEAMANAN || Object.values(DIVISION_SCHEDULES).find(d => d.isSecurity) || DEFAULT_DIVISION_SCHEDULES.KEAMANAN;
 
     $('adminTableBody').innerHTML = rows.length ? rows.map((u, i) => {
       const sched = getSchedule(u), st = getStatusStyle(u.status), isEditing = editingUserId === u.id, divCode = detectDivision(u);
-      const secDef = DIVISION_SCHEDULES[divCode] || secDefDefault;
       const areaLabel = u.areaLokasiMasuk || (u.lokasiMasuk ? 'Area tidak terdeteksi' : '-');
       const coordLink = u.lokasiMasuk?.includes(',') ? `<a href="https://maps.google.com/?q=${encodeURIComponent(u.lokasiMasuk)}" target="_blank" rel="noopener">${escapeHtml(u.lokasiMasuk)}</a>` : escapeHtml(u.lokasiMasuk || '-');
       const fotoUrl = normalizePhotoUrl(u.fotoMasuk);
@@ -2671,14 +2765,14 @@
     if (!isAdminAuthenticated || !confirm("Hapus data relawan ini?")) return;
     if (editingUserId === id) editingUserId = null;
     saveUsers(getUsers().filter(u => u.id !== id));
-    renderAdminTable(); showToast("Data relawan dihapus.");
+    renderAdminTable(); showToast("Data relawan dihapus.", "success");
   }
 
   function resetAbsenHarian() {
     if (!isAdminAuthenticated || !confirm("Atur ulang semua absensi hari ini?")) return;
     editingUserId = null;
     saveUsers(getUsers().map(u => ({ ...u, masuk: null, pulang: null, status: 'Belum Hadir', statusManual: false, fotoMasuk: null, lokasiMasuk: null, areaLokasiMasuk: null })));
-    renderAdminTable(); showToast("Absensi harian telah diatur ulang.");
+    renderAdminTable(); showToast("Absensi harian telah diatur ulang.", "success");
   }
 
   const buildRows = () => getSortedAdminUsers(getUsers()).map((u, i) => {
@@ -2802,7 +2896,7 @@
   }
 
   function bukaModalExport(format) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap.", "error");
     pendingExportFormat = format;
     $('exportFormatLabel').textContent = format === 'XLS' ? 'XLS (.XLS)' : (format === 'XLSX' ? 'EXCEL (.XLSX)' : format);
     updateExportPreviewInfo();
@@ -2837,8 +2931,8 @@
   }
 
   async function exportExcelXLSX(cfg = getExportPaperConfig(), rows = buildRows()) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap .XLSX.");
-    if (typeof ExcelJS === 'undefined') return showToast("Library ExcelJS belum termuat. Periksa koneksi internet.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap .XLSX.", "error");
+    if (typeof ExcelJS === 'undefined') return showToast("Library ExcelJS belum termuat. Periksa koneksi internet.", "error");
 
     const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-'))
       ? rows : await resolveRowsWithPhotos(rows);
@@ -2915,11 +3009,11 @@
     const buffer = await wb.xlsx.writeBuffer();
     const stamp = new Date().toISOString().slice(0, 10);
     downloadBlob(buffer, `rekap_absensi_${cfg.paperKey.toLowerCase()}_${stamp}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    showToast(`Excel .XLSX (${cfg.paperLabel}) dengan foto 3:4 di tengah berhasil diunduh.`);
+    showToast(`Excel .XLSX (${cfg.paperLabel}) dengan foto 3:4 di tengah berhasil diunduh.`, "success");
   }
 
   function exportCSV(cfg = getExportPaperConfig(), rows = buildRows()) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap CSV.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap CSV.", "error");
     const { tanggal, jam } = getWIBParts(), { maxNameLen } = getDynamicColumnWeights(rows);
     const header = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (URL/Data)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().replace(/"/g, '""');
@@ -2931,11 +3025,11 @@
     });
     const csv = '\uFEFF' + [...metaLines, header, ...normalizedRows].map(r => Array.isArray(r) ? r.map(v => `"${clean(v)}"`).join(',') : r).join('\r\n');
     downloadBlob(csv, `rekap_absensi_${cfg.paperKey.toLowerCase()}.csv`, 'text/csv;charset=utf-8;');
-    showToast(`CSV (${cfg.paperLabel}) berhasil diunduh.`);
+    showToast(`CSV (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
 
   function exportExcelXLS(cfg = getExportPaperConfig(), rows = buildRows()) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap XLS.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap XLS.", "error");
     const { tanggal, jam } = getWIBParts(), { weights: colPercents, maxNameLen } = getDynamicColumnWeights(rows);
     const excelFontPt = maxNameLen > 34 ? 7.5 : maxNameLen > 24 ? 8.0 : 8.5;
     const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (3:4)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
@@ -2949,7 +3043,7 @@
     const pageCss = `@page{size:${cfg.paperKey === 'FOLIO' ? '215mm 330mm' : cfg.paperKey} ${cfg.orientation};margin:6mm;}`;
     const html = `\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>${pageCss}table{width:100%;border-collapse:collapse;table-layout:fixed;}</style></head><body><table><colgroup>${colPercents.map(p => `<col style="width:${p.toFixed(2)}%;">`).join('')}</colgroup><tr><td colspan="13" style="height:30px;background:#071e49;color:#ffffff;border:1px solid #071e49;text-align:center;font-size:10.5pt;font-weight:bold;">REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr><tr><td colspan="13" style="height:20px;background:#f7f9fc;color:#56677d;border:1px solid #b5c3d6;text-align:center;font-size:8.5pt;">${escapeHtml(tanggal)} ${escapeHtml(jam)} WIB &bull; Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)})</td></tr><tr>${headers.map(h => `<th style="background:#071e49;color:#fff;font-size:8.5pt;padding:5px 4px;border:1px solid #071e49;text-align:center;">${escapeHtml(h)}</th>`).join('')}</tr>${rowsHtml}</table></body></html>`;
     downloadBlob(html, `rekap_absensi_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
-    showToast(`XLS (${cfg.paperLabel}) berhasil diunduh.`);
+    showToast(`XLS (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
 
   const pdfEscape = v => String(v ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
@@ -3059,13 +3153,13 @@
   }
 
   function exportPDF(cfg = getExportPaperConfig(), rows = buildRows()) {
-    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap PDF.");
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap PDF.", "error");
     const { tanggal, jam } = getWIBParts();
     const blob = buildPDFBlob(rows, { tanggal, jam, total: $('statTotal').textContent, ok: $('statOk').textContent, late: $('statLate').textContent, wait: $('statWait').textContent }, cfg);
     const url = URL.createObjectURL(blob);
     Object.assign(document.createElement('a'), { href: url, download: `rekap_absensi_${cfg.paperKey.toLowerCase()}.pdf` }).click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    showToast(`PDF (${cfg.paperLabel}) berhasil diunduh.`);
+    showToast(`PDF (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
 
   function downloadBlob(content, filename, mime) {
@@ -3075,24 +3169,37 @@
   }
 
   async function restoreSessionOnLoad() {
-    const sess = getSession();
-    if (!sess) return;
-    if (sess.role === "admin") {
-      saveSession("admin");
-      isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
-      closeAdminNavMenu(); setContainerMode(false);
-      $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
-      toggleOrderSlotsPanel(false); syncOrderSlots12UI(); renderAdminTable();
-      await pullFromCloud(false);
-      return;
-    }
-    if (sess.role === "user" && sess.userId) {
-      saveSession("user", sess.userId);
-      await pullFromCloud(false);
-      DIVISION_SCHEDULES = loadDivisionSchedules();
-      const user = getUsers().find(u => u.id === sess.userId);
-      if (user) { isAdminAuthenticated = false; currentUserId = user.id; renderUserDashboard(); }
-      else clearSession(false);
+    showLoading("Memuat Data Database...", "Menyinkronkan sesi & data dari Cloud");
+    try {
+      const sess = getSession();
+      if (!sess) {
+        await pullFromCloud(false, { bypassCooldown: true });
+        DIVISION_SCHEDULES = loadDivisionSchedules();
+        syncDivisionSelectOptions();
+        syncSecuritySelectLabels();
+        updateLoginLockUI();
+        return;
+      }
+      if (sess.role === "admin") {
+        saveSession("admin");
+        isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
+        closeAdminNavMenu(); setContainerMode(false);
+        $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
+        toggleOrderSlotsPanel(false); syncOrderSlots12UI(); renderAdminTable();
+        await pullFromCloud(false, { bypassCooldown: true });
+        renderAdminTable();
+        return;
+      }
+      if (sess.role === "user" && sess.userId) {
+        saveSession("user", sess.userId);
+        await pullFromCloud(false, { bypassCooldown: true });
+        DIVISION_SCHEDULES = loadDivisionSchedules();
+        const user = getUsers().find(u => u.id === sess.userId);
+        if (user) { isAdminAuthenticated = false; currentUserId = user.id; renderUserDashboard(); }
+        else clearSession(false);
+      }
+    } finally {
+      hideLoading(true);
     }
   }
 
