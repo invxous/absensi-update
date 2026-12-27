@@ -550,6 +550,7 @@
             <p class="card-desc">Kelola akun relawan, jadwal divisi, rekap &amp; MS. Excel</p>
 
             <div style="text-align:left;">
+              <label class="field-label" for="adminIdInput">User ID Admin</label>
               <div class="input-box">
                 <span class="input-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -558,7 +559,7 @@
                     <path d="M5.8 15.8c.7-1.3 1.7-2 2.7-2s2 .7 2.7 2M13.5 10.5h4.5M13.5 14h3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                   </svg>
                 </span>
-                <input type="text" id="adminIdInput" placeholder="Masukkan User ID Admin" aria-label="User ID Admin" autocomplete="username">
+                <input type="text" id="adminIdInput" placeholder="" aria-label="User ID Admin" autocomplete="username">
                 <button type="button" class="input-action" title="Hapus User ID" onclick="$('adminIdInput').value='';$('adminIdInput').focus();">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                     <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
@@ -567,6 +568,7 @@
                 </button>
               </div>
 
+              <label class="field-label" for="adminPinInput">PIN / Password</label>
               <div class="input-box">
                 <span class="input-icon" aria-hidden="true">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -574,7 +576,7 @@
                     <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                   </svg>
                 </span>
-                <input type="password" id="adminPinInput" placeholder="Masukkan PIN Admin" aria-label="PIN / Password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitLoginAdmin();}">
+                <input type="password" id="adminPinInput" placeholder="" aria-label="PIN / Password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitLoginAdmin();}">
                 <button type="button" class="input-action" title="Tampilkan / Sembunyikan PIN" onclick="toggleAdminPinVisibility()">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                     <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.7"/>
@@ -608,7 +610,7 @@
           </div>
 
           <div class="footer-copy">
-            Badan Gizi Nasional &copy; 2026 &bull; SPPG Pandeglang
+            Badan Gizi Nasional &copy; 2026 &bull; Invx
           </div>
         </section>
 
@@ -2848,12 +2850,12 @@
         const users = getUsers(); syncSecurityShifts(users);
         const user = users.find(u => u.id === sess.userId);
         if (user) { isAdminAuthenticated = false; currentUserId = user.id; renderUserDashboard(); return; }
-        clearSession(true);
+        clearSession(false);
       }
     } finally { clearTimeout(safetyHide); hideLoading(true); }
   }
-
-  startCloudPolling(); restoreSessionOnLoad();
+  restoreSessionOnLoad();
+  startCloudPolling();
 </script>
 </body>
 </html>
