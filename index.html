@@ -879,6 +879,9 @@
   const PENDING_META_KEY = "sppg_pending_meta_queue";
   const USERS_STORAGE_KEY = "sppg_users";
   const SESSION_KEY = "sppg_active_session_v1";
+  const SESSION_GRACE_MS = 60 * 1000; // Jeda tetap login 1 menit setelah jendela tertutup
+  const SESSION_LOGOUT_FLAG_KEY = "sppg_session_logged_out_v1";
+  const SESSION_CLOUD_SYNC_KEY = "sppg_session_cloud_sync_v1";
   const SYNC_CHANNEL_NAME = "sppg_realtime_sync";
 
   const EARLY_MINUTES = 15;
@@ -1013,18 +1016,100 @@
     }, "Sinkronisasi Cloud...", "Memperbarui data absensi & divisi");
   }
 
-  function saveSession(role, userId = null) {
-    try { sessionStorage.setItem(SESSION_KEY, JSON.stringify({ role, userId })); } catch {}
-  }
-  function getSession() {
+  function safeStorageGet(key, fallback = null) { try { return localStorage.getItem(key); } catch { return fallback; } }
+  function safeStorageSet(key, val) { try { localStorage.setItem(key, val); return true; } catch { return false; } }
+  function safeStorageRemove(key) { try { localStorage.removeItem(key); } catch {} }
+
+  function readSessionRecord() {
     try {
-      const raw = JSON.parse(sessionStorage.getItem(SESSION_KEY) || "null");
-      return raw && raw.role ? raw : null;
-    } catch { return null; }
+      const raw = safeStorageGet(SESSION_KEY, "") || sessionStorage.getItem(SESSION_KEY) || "";
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.role ? parsed : null;
+    } catch {
+      return null;
+    }
   }
-  function clearSession() {
+
+  function writeSessionRecord(record) {
+    const serialized = JSON.stringify(record);
+    safeStorageSet(SESSION_KEY, serialized);
+    try { sessionStorage.setItem(SESSION_KEY, serialized); } catch {}
+  }
+
+  function syncSessionStateToDatabase(eventType, record) {
+    if (!hasCloudApi()) return;
+    try {
+      const payload = JSON.stringify({
+        action: "session_state",
+        event: eventType,
+        role: record?.role || "",
+        userId: record?.userId || "",
+        updatedAt: record?.updatedAt || Date.now(),
+        closedAt: record?.closedAt || null
+      });
+      if (navigator.sendBeacon) {
+        const blob = new Blob([payload], { type: "text/plain;charset=utf-8" });
+        navigator.sendBeacon(API_URL, blob);
+      } else {
+        fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: payload,
+          keepalive: true
+        }).catch(() => {});
+      }
+    } catch {}
+  }
+
+  function saveSession(role, userId = null) {
+    const now = Date.now();
+    const record = { role, userId, updatedAt: now, closedAt: null };
+    safeStorageRemove(SESSION_LOGOUT_FLAG_KEY);
+    writeSessionRecord(record);
+    if (safeStorageGet(SESSION_CLOUD_SYNC_KEY) === "1") {
+      syncSessionStateToDatabase("active", record);
+    }
+  }
+
+  function getSession() {
+    if (safeStorageGet(SESSION_LOGOUT_FLAG_KEY) === "1") return null;
+    const record = readSessionRecord();
+    if (!record) return null;
+    if (typeof record.closedAt === "number" && record.closedAt > 0) {
+      if (Date.now() - record.closedAt > SESSION_GRACE_MS) {
+        clearSession(false);
+        return null;
+      }
+    }
+    return record;
+  }
+
+  function clearSession(isManualLogout = true) {
+    const prev = readSessionRecord();
+    safeStorageRemove(SESSION_KEY);
     try { sessionStorage.removeItem(SESSION_KEY); } catch {}
+    if (isManualLogout) {
+      safeStorageSet(SESSION_LOGOUT_FLAG_KEY, "1");
+      if (prev && safeStorageGet(SESSION_CLOUD_SYNC_KEY) === "1") {
+        syncSessionStateToDatabase("logout", { ...prev, closedAt: Date.now() });
+      }
+    }
   }
+
+  function markSessionWindowClosed() {
+    if (safeStorageGet(SESSION_LOGOUT_FLAG_KEY) === "1") return;
+    const record = readSessionRecord();
+    if (!record) return;
+    const closedRecord = { ...record, closedAt: Date.now() };
+    writeSessionRecord(closedRecord);
+    if (safeStorageGet(SESSION_CLOUD_SYNC_KEY) === "1") {
+      syncSessionStateToDatabase("closed", closedRecord);
+    }
+  }
+
+  window.addEventListener("pagehide", markSessionWindowClosed);
+  window.addEventListener("beforeunload", markSessionWindowClosed);
 
   function extractDriveIdFromUrl(url) {
     const s = String(url || '').trim();
@@ -1039,10 +1124,6 @@
     const driveId = extractDriveIdFromUrl(s);
     return driveId ? `https://drive.google.com/thumbnail?id=${driveId}&sz=w640` : s;
   }
-
-  function safeStorageGet(key, fallback = null) { try { return localStorage.getItem(key); } catch { return fallback; } }
-  function safeStorageSet(key, val) { try { localStorage.setItem(key, val); return true; } catch { return false; } }
-  function safeStorageRemove(key) { try { localStorage.removeItem(key); } catch {} }
 
   function normalizeTimeHHMM(raw) {
     const s = String(raw || '').trim();
@@ -1156,7 +1237,7 @@
     grid.innerHTML = slots.map((code, i) => {
       const idx = i + 1;
       const isCustom = Boolean(DIVISION_SCHEDULES[code]?.isCustom) || idx > DEFAULT_12_COLUMN_ORDER.length;
-      return `<div class="order-slot-item ${isCustom ? 'is-custom-slot' : ''}">
+      return `<div class="order-slots-item ${isCustom ? 'is-custom-slot' : ''}">
         <div class="order-slot-head">
           <label for="orderSlot${idx}">Kolom ${idx} (Prioritas ${idx})</label>
           <button type="button" class="btn-del-slot" title="Hapus kolom prioritas ${idx}" onclick="hapusSlotPrioritas(${i})">&times;</button>
@@ -2321,7 +2402,7 @@
   }
 
   function logout() {
-    clearSession();
+    clearSession(true);
     hideLoading(true);
     currentUserId = null; isAdminAuthenticated = false; editingUserId = null;
     closeAdminNavMenu(); tutupModalAbsenMasuk();
@@ -2997,6 +3078,7 @@
     const sess = getSession();
     if (!sess) return;
     if (sess.role === "admin") {
+      saveSession("admin");
       isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
       closeAdminNavMenu(); setContainerMode(false);
       $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
@@ -3005,11 +3087,12 @@
       return;
     }
     if (sess.role === "user" && sess.userId) {
+      saveSession("user", sess.userId);
       await pullFromCloud(false);
       DIVISION_SCHEDULES = loadDivisionSchedules();
       const user = getUsers().find(u => u.id === sess.userId);
       if (user) { isAdminAuthenticated = false; currentUserId = user.id; renderUserDashboard(); }
-      else clearSession();
+      else clearSession(false);
     }
   }
 
