@@ -803,7 +803,7 @@
 <div id="modalExportOptions" class="modal-backdrop hidden">
   <div class="modal-card" style="text-align:left;">
     <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Pengaturan Kertas &amp; Unduh (<span id="exportFormatLabel">PDF</span>)</h3>
-    <p class="note" style="margin:0 0 12px;">Laporan monokrom BGN mengikuti seluruh relawan di database Admin. Nama Akuntansi &amp; Ketua otomatis diambil dari database (bisa disesuaikan).</p>
+    <p class="note" style="margin:0 0 12px;">Laporan polos tanpa warna (foto relawan tetap warna asli). Nama Akuntansi &amp; Ketua otomatis diambil dari database (bisa disesuaikan).</p>
     <label for="exportPaperSize">Ukuran Kertas (Standar Microsoft)</label>
     <select id="exportPaperSize" onchange="updateExportPreviewInfo()">
       <option value="A4">A4 (210 &times; 297 mm)</option>
@@ -1880,8 +1880,8 @@
     viewport.addEventListener('touchmove', e => e.touches.length === 1 && onMove(e.touches[0].clientX, e.touches[0].clientY, e), { passive: false });
     viewport.addEventListener('touchend', onEnd); viewport.addEventListener('touchcancel', onEnd);
     viewport.addEventListener('pointerdown', e => e.pointerType !== 'touch' && onStart(e.clientX, e.clientY, e.target));
-    window.addEventListener('pointermove', e => e.pointerType !== 'touch' && isDragging && onMove(e.clientX, e.clientY, null));
-    window.addEventListener('pointerup', e => e.pointerType !== 'touch' && onEnd());
+    window.addEventListener('pointermove', e => isDragging && onMove(e.clientX, e.clientY, null));
+    window.addEventListener('pointerup', e => onEnd());
   }
   initFingerSwipe();
 
@@ -1975,6 +1975,16 @@
     return {
       accounting: accInput || dbSigners.accounting,
       chair: chairInput || dbSigners.chair
+    };
+  }
+  function getResolvedSigners(users = getUsers(), signers = null) {
+    const dbSigners = getDatabaseSigners(users);
+    const inputAcc = String(signers?.accounting ?? $('exportSignerAccounting')?.value ?? '').trim();
+    const inputChair = String(signers?.chair ?? $('exportSignerChair')?.value ?? '').trim();
+    const isBlankLine = s => !s || /^_+$/.test(s);
+    return {
+      accounting: !isBlankLine(inputAcc) ? inputAcc : (dbSigners.accounting || 'Akuntansi SPPG'),
+      chair: !isBlankLine(inputChair) ? inputChair : (dbSigners.chair || 'Ketua SPPG')
     };
   }
 
@@ -2219,7 +2229,7 @@
   function resetAbsenHarian() { if (!isAdminAuthenticated || !confirm("Atur ulang semua absensi hari ini?")) return; editingUserId = null; saveUsers(getUsers().map(u => ({ ...u, masuk: null, pulang: null, status: 'Belum Hadir', statusManual: false, fotoMasuk: null, lokasiMasuk: null, areaLokasiMasuk: null }))); renderAdminTable(); showToast("Absensi harian telah diatur ulang.", "success"); }
 
   // =========================================================================
-  // EKSPOR LAPORAN KEHADIRAN BGN (MONOKROM + NAMA TTD DARI DATABASE)
+  // EKSPOR LAPORAN KEHADIRAN (POLOS TANPA WARNA, FOTO WARNA ASLI, TTD DB)
   // =========================================================================
   const buildRows = () => getSortedAdminUsers(getUsers()).map((u, i) => {
     const sched = getSchedule(u);
@@ -2240,6 +2250,26 @@
     ];
   });
 
+  function getPdfLikeExportRows(rows = buildRows()) {
+    return rows.map((r, idx) => {
+      const area = r[9] && r[9] !== '-' ? String(r[9]).trim() : '';
+      const coord = r[10] && r[10] !== '-' ? String(r[10]).trim() : '';
+      const areaAndGps = [area, coord].filter(Boolean).join(' ') || '-';
+      return {
+        no: r[0] ?? idx + 1,
+        nama: r[1] || '-',
+        div: stripShiftTimeLabel(r[3] || '-'),
+        jadwal: r[4] || '-',
+        masuk: r[5] || '00:00:00',
+        pulang: r[6] || '00:00:00',
+        durasi: r[7] || '00:00:00',
+        foto: r[8] || '-',
+        areaGps: areaAndGps,
+        status: r[11] || 'Belum Hadir'
+      };
+    });
+  }
+
   function getExportSummaryCounts(rows) {
     let ok = 0, late = 0, wait = 0;
     for (const r of rows) {
@@ -2250,7 +2280,7 @@
     return { total: rows.length, ok, late, wait };
   }
 
-  function canvasToJpegDataUrl(canvas, quality = 0.72) {
+  function canvasToJpegDataUrl(canvas, quality = 0.85) {
     try {
       const out = canvas.toDataURL('image/jpeg', quality);
       return out.startsWith('data:image/jpeg;base64,') ? out : '';
@@ -2278,7 +2308,7 @@
     const crop = compute34CropRect(img.naturalWidth || img.width || 3, img.naturalHeight || img.height || 4);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 240, 320);
     ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
-    return canvasToJpegDataUrl(canvas, 0.72);
+    return canvasToJpegDataUrl(canvas, 0.85);
   }
   async function resolvePhotoForExport(rawUrl) {
     const raw = String(rawUrl || '').trim();
@@ -2306,7 +2336,7 @@
             const c = document.createElement('canvas'); c.width = 240; c.height = 320;
             const ctx = c.getContext('2d'), crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
             ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
-            const jpeg = canvasToJpegDataUrl(c, 0.72);
+            const jpeg = canvasToJpegDataUrl(c, 0.85);
             if (jpeg) return jpeg;
           }
         }
@@ -2359,15 +2389,15 @@
   }
   function updateExportPreviewInfo() {
     const cfg = getExportPaperConfig(), rows = buildRows(), counts = getExportSummaryCounts(rows), { maxNameLen, extraName } = getDynamicColumnWeights(rows);
-    const signers = getActiveSigners();
+    const signers = getResolvedSigners(getUsers(), getActiveSigners());
     $('exportPreviewInfo').innerHTML =
       `<strong>Total Relawan Database:</strong> ${counts.total} (Tepat Waktu: ${counts.ok} &bull; Terlambat: ${counts.late} &bull; Belum Hadir: ${counts.wait})<br>` +
-      `<strong>Kertas:</strong> ${escapeHtml(cfg.paperLabel)} (${cfg.wMm.toFixed(1)} &times; ${cfg.hMm.toFixed(1)} mm &bull; ${cfg.isLandscape ? 'Landscape' : 'Portrait'}) &bull; <strong>Mode:</strong> Monokrom<br>` +
-      `<strong>TTD:</strong> Akuntansi: <strong>${escapeHtml(signers.accounting || '(kosong)')}</strong> &bull; Ketua: <strong>${escapeHtml(signers.chair || '(kosong)')}</strong> &bull; Lebar Nama: +${extraName.toFixed(1)}% (${maxNameLen} kar).`;
+      `<strong>Kertas:</strong> ${escapeHtml(cfg.paperLabel)} (${cfg.wMm.toFixed(1)} &times; ${cfg.hMm.toFixed(1)} mm &bull; ${cfg.isLandscape ? 'Landscape' : 'Portrait'}) &bull; <strong>Mode:</strong> Polos Tanpa Warna (Foto Asli)<br>` +
+      `<strong>TTD:</strong> Akuntansi: <strong>${escapeHtml(signers.accounting)}</strong> &bull; Ketua: <strong>${escapeHtml(signers.chair)}</strong> &bull; Lebar Nama: +${extraName.toFixed(1)}% (${maxNameLen} kar).`;
   }
   async function prosesUnduhExport() {
     const cfg = getExportPaperConfig();
-    const signers = getActiveSigners();
+    const signers = getResolvedSigners(getUsers(), getActiveSigners());
     toggleModal('modalExportOptions', false);
     const baseRows = buildRows();
     await withLoading(async () => {
@@ -2376,7 +2406,7 @@
       else if (pendingExportFormat === 'XLS') exportExcelXLS(cfg, resolvedRows, signers);
       else if (pendingExportFormat === 'XLSX') await exportExcelXLSX(cfg, resolvedRows, signers);
       else exportCSV(cfg, baseRows, signers);
-    }, `Menyiapkan ${pendingExportFormat}...`, "Mengompres foto 3:4 & menyusun laporan monokrom BGN");
+    }, `Menyiapkan ${pendingExportFormat}...`, "Mengambil foto 3:4 asli & menyusun laporan polos");
   }
 
   function jpegDataUrlToBytes(dataUrl) {
@@ -2434,36 +2464,37 @@
     const imgObjs = imgEntries.map(e => ({ ...e, objId: nextObjId++ }));
 
     const drawHeader = (ops, pageNum, totalPages) => {
-      ops.push('0.14 0.14 0.14 rg', `${margin} ${pageH - 58} ${tableW} 38 re f`);
-      ops.push('0.45 0.45 0.45 rg', `${margin} ${pageH - 61} ${tableW} 3 re f`);
-      ops.push('1 1 1 rg', 'BT', '/F2 11.2 Tf', `${margin + 12} ${pageH - 38} Td`, `(${pdfEscape('LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2')}) Tj`, 'ET');
-      ops.push('0.90 0.90 0.90 rg', 'BT', '/F1 8 Tf', `${margin + 12} ${pageH - 52} Td`, `(${pdfEscape(`Dicetak: ${meta.tanggal} | ${meta.jam} WIB  |  Kertas: ${cfg.paperLabel} (${cfg.orientation})`)}) Tj`, 'ET');
-      ops.push('0.96 0.96 0.96 rg', `${margin} ${pageH - 84} ${tableW} 20 re f`);
-      ops.push('0.65 0.65 0.65 RG', '0.6 w', `${margin} ${pageH - 84} ${tableW} 20 re S`);
-      ops.push('0.15 0.15 0.15 rg', 'BT', '/F2 8.1 Tf', `${margin + 10} ${pageH - 71} Td`, `(${pdfEscape(`Total Database: ${meta.total}   |   Tepat Waktu: ${meta.ok}   |   Terlambat: ${meta.late}   |   Belum Hadir: ${meta.wait}`)}) Tj`, 'ET');
+      ops.push('0 0 0 RG', '0.8 w', `${margin} ${pageH - 58} ${tableW} 38 re S`);
+      ops.push('0 0 0 rg', 'BT', '/F2 11.2 Tf', `${margin + 12} ${pageH - 38} Td`, `(${pdfEscape('LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2')}) Tj`, 'ET');
+      ops.push('BT', '/F1 8 Tf', `${margin + 12} ${pageH - 52} Td`, `(${pdfEscape(`Dicetak: ${meta.tanggal} | ${meta.jam} WIB  |  Kertas: ${cfg.paperLabel} (${cfg.orientation})`)}) Tj`, 'ET');
+      ops.push('0.6 w', `${margin} ${pageH - 84} ${tableW} 20 re S`);
+      ops.push('BT', '/F2 8.1 Tf', `${margin + 10} ${pageH - 71} Td`, `(${pdfEscape(`Total Database: ${meta.total}   |   Tepat Waktu: ${meta.ok}   |   Terlambat: ${meta.late}   |   Belum Hadir: ${meta.wait}`)}) Tj`, 'ET');
       ops.push('BT', '/F1 7.9 Tf', `${margin + tableW - 76} ${pageH - 71} Td`, `(${pdfEscape(`Hal. ${pageNum} / ${totalPages}`)}) Tj`, 'ET');
       let x = margin, hy = pageH - 112;
-      ops.push('0.25 0.25 0.25 rg', `${margin} ${hy} ${tableW} 24 re f`, '1 1 1 rg');
-      for (const c of cols) { ops.push('BT', '/F2 7.8 Tf', `${x + 5} ${hy + 9} Td`, `(${pdfEscape(c.label)}) Tj`, 'ET'); x += c.w; }
+      ops.push('0.8 w', `${margin} ${hy} ${tableW} 24 re S`);
+      for (const c of cols) {
+        ops.push(`${x} ${hy} m ${x} ${hy + 24} l S`);
+        ops.push('BT', '/F2 7.8 Tf', `${x + 5} ${hy + 9} Td`, `(${pdfEscape(c.label)}) Tj`, 'ET');
+        x += c.w;
+      }
       return hy;
     };
 
     const drawFooter = (ops, pageNum, totalPages, isLastPage) => {
       const fy = 20;
-      ops.push('0.35 0.35 0.35 rg', 'BT', '/F1 7.5 Tf', `${margin} ${fy} Td`, `(${pdfEscape('Badan Gizi Nasional - Makan Bergizi Gratis (MBG)')}) Tj`, 'ET');
-      ops.push('BT', '/F1 7.5 Tf', `${margin + tableW - 76} ${fy} Td`, `(${pdfEscape(`Halaman ${pageNum} dari ${totalPages}`)}) Tj`, 'ET');
+      ops.push('0 0 0 rg', 'BT', '/F1 7.5 Tf', `${margin + tableW - 76} ${fy} Td`, `(${pdfEscape(`Halaman ${pageNum} dari ${totalPages}`)}) Tj`, 'ET');
       if (isLastPage) {
         const sigY = 44, colW = Math.min(280, tableW * 0.38), leftX = margin + 10, rightX = margin + tableW - colW - 10;
-        const accName = signers?.accounting || '________________________';
-        const chairName = signers?.chair || '________________________';
-        ops.push('0.12 0.12 0.12 rg', 'BT', '/F1 8.2 Tf', `${leftX} ${sigY + 62} Td`, `(${pdfEscape('Diperiksa oleh,')}) Tj`, 'ET');
+        const accName = signers?.accounting || 'Akuntansi SPPG';
+        const chairName = signers?.chair || 'Ketua SPPG';
+        ops.push('BT', '/F1 8.2 Tf', `${leftX} ${sigY + 62} Td`, `(${pdfEscape('Diperiksa oleh,')}) Tj`, 'ET');
         ops.push('BT', '/F2 8.4 Tf', `${leftX} ${sigY + 50} Td`, `(${pdfEscape('Akuntansi SPPG')}) Tj`, 'ET');
-        ops.push('0.25 0.25 0.25 RG', '0.75 w', `${leftX} ${sigY + 12} m ${leftX + colW} ${sigY + 12} l S`);
+        ops.push('0 0 0 RG', '0.75 w', `${leftX} ${sigY + 12} m ${leftX + colW} ${sigY + 12} l S`);
         ops.push('BT', '/F2 8.4 Tf', `${leftX} ${sigY - 1} Td`, `(${pdfEscape(accName)}) Tj`, 'ET');
 
-        ops.push('0.12 0.12 0.12 rg', 'BT', '/F1 8.2 Tf', `${rightX} ${sigY + 62} Td`, `(${pdfEscape(`Pandeglang, ${meta.tanggal}`)}) Tj`, 'ET');
+        ops.push('BT', '/F1 8.2 Tf', `${rightX} ${sigY + 62} Td`, `(${pdfEscape(`Pandeglang, ${meta.tanggal}`)}) Tj`, 'ET');
         ops.push('BT', '/F2 8.4 Tf', `${rightX} ${sigY + 50} Td`, `(${pdfEscape('Mengetahui, Ketua SPPG')}) Tj`, 'ET');
-        ops.push('0.25 0.25 0.25 RG', '0.75 w', `${rightX} ${sigY + 12} m ${rightX + colW} ${sigY + 12} l S`);
+        ops.push('0 0 0 RG', '0.75 w', `${rightX} ${sigY + 12} m ${rightX + colW} ${sigY + 12} l S`);
         ops.push('BT', '/F2 8.4 Tf', `${rightX} ${sigY - 1} Td`, `(${pdfEscape(chairName)}) Tj`, 'ET');
       }
     };
@@ -2488,18 +2519,18 @@
     for (const item of prepared) {
       if (y - item.rowH < 142) { pagesOps.push(curOps); startPage(); }
       y -= item.rowH;
-      curOps.push('1 1 1 rg', `${margin} ${y} ${tableW} ${item.rowH} re f`, '0.55 0.55 0.55 RG', '0.55 w', `${margin} ${y} ${tableW} ${item.rowH} re S`);
+      curOps.push('0 0 0 RG', '0.6 w', `${margin} ${y} ${tableW} ${item.rowH} re S`);
       let x = margin;
       for (const c of cols) {
-        curOps.push('0.55 0.55 0.55 RG', `${x} ${y} m ${x} ${y + item.rowH} l S`);
+        curOps.push('0 0 0 RG', `${x} ${y} m ${x} ${y + item.rowH} l S`);
         if (c.key === 'foto') {
           if (item.cells.foto) {
             const ix = x + (c.w - 27) / 2, iy = y + (item.rowH - 36) / 2;
             curOps.push('q', `27.0 0 0 36.0 ${ix.toFixed(1)} ${iy.toFixed(1)} cm`, `/${item.cells.foto.name} Do`, 'Q');
-          } else curOps.push('0.35 0.35 0.35 rg', 'BT', '/F1 7.5 Tf', `${x + c.w / 2 - 3} ${y + item.rowH / 2 - 3} Td`, '(-) Tj', 'ET');
+          } else curOps.push('0 0 0 rg', 'BT', '/F1 7.5 Tf', `${x + c.w / 2 - 3} ${y + item.rowH / 2 - 3} Td`, '(-) Tj', 'ET');
         } else {
           const lines = Array.isArray(item.cells[c.key]) ? item.cells[c.key] : [item.cells[c.key]];
-          curOps.push('0.12 0.12 0.12 rg');
+          curOps.push('0 0 0 rg');
           lines.forEach((ln, li) => {
             const ly = y + item.rowH - 13 - li * 10.5;
             const tx = c.align === 'c' ? x + Math.max(4, (c.w - ln.length * 4.0) / 2) : x + 5;
@@ -2508,7 +2539,7 @@
         }
         x += c.w;
       }
-      curOps.push('0.55 0.55 0.55 RG', `${margin + tableW} ${y} m ${margin + tableW} ${y + item.rowH} l S`);
+      curOps.push('0 0 0 RG', `${margin + tableW} ${y} m ${margin + tableW} ${y + item.rowH} l S`);
     }
     pagesOps.push(curOps);
 
@@ -2542,86 +2573,110 @@
     return new Blob(parts, { type: 'application/pdf' });
   }
 
-  async function exportPDF(cfg = getExportPaperConfig(), rows = buildRows(), signers = getActiveSigners()) {
+  async function exportPDF(cfg = getExportPaperConfig(), rows = buildRows(), signers = null) {
     const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-')) ? rows : await resolveRowsWithPhotos(rows);
     const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(resolvedRows);
-    const blob = buildPDFBlob(resolvedRows, { tanggal, jam, ...counts }, cfg, signers);
+    const resolvedSigners = getResolvedSigners(getUsers(), signers);
+    const blob = buildPDFBlob(resolvedRows, { tanggal, jam, ...counts }, cfg, resolvedSigners);
     downloadBlob(blob, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.pdf`, 'application/pdf');
-    showToast(`PDF monokrom (${cfg.paperLabel}) berhasil diunduh.`, "success");
+    showToast(`PDF polos (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
 
-  async function exportExcelXLSX(cfg = getExportPaperConfig(), rows = buildRows(), signers = getActiveSigners()) {
+  async function exportExcelXLSX(cfg = getExportPaperConfig(), rows = buildRows(), signers = null) {
     if (!isAdminAuthenticated || typeof ExcelJS === 'undefined') return showToast("ExcelJS belum siap.", "error");
     const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-')) ? rows : await resolveRowsWithPhotos(rows);
-    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(resolvedRows), { maxNameLen } = getDynamicColumnWeights(resolvedRows);
+    const items = getPdfLikeExportRows(resolvedRows);
+    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(resolvedRows);
+    const resolvedSigners = getResolvedSigners(getUsers(), signers);
+    const maxNameLen = items.reduce((m, it) => Math.max(m, String(it.nama || '').length), 12);
+
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Laporan_Kehadiran', { pageSetup: { paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)), orientation: cfg.isLandscape ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-    const thinBorder = { top: { style: 'thin', color: { argb: 'FF808080' } }, bottom: { style: 'thin', color: { argb: 'FF808080' } }, left: { style: 'thin', color: { argb: 'FF808080' } }, right: { style: 'thin', color: { argb: 'FF808080' } } };
-    ws.mergeCells('A1:M1'); ws.getCell('A1').value = 'LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2'; ws.getCell('A1').font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } }; ws.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF262626' } }; ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(1).height = 30;
-    ws.mergeCells('A2:M2'); ws.getCell('A2').value = `Dicetak: ${tanggal} ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}`; ws.getCell('A2').font = { bold: true, size: 9.5, color: { argb: 'FF1F1F1F' } }; ws.getCell('A2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2F2F2' } }; ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(2).height = 22;
-    const headerRow = ws.addRow(['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan']);
-    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 }; headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; headerRow.height = 26;
-    headerRow.eachCell(cell => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF404040' } }; cell.border = thinBorder; });
-    [6, Math.min(44, Math.max(24, maxNameLen + 4)), 26, 24, 22, 12, 12, 12, 15, 24, 20, 15, 22].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
-    resolvedRows.forEach((r, idx) => {
-      const rowNum = idx + 4, statusVal = r[11] || 'Belum Hadir';
-      const row = ws.addRow([r[0], r[1], r[2], stripShiftTimeLabel(r[3]), r[4], r[5], r[6], r[7], '', r[9] || '-', r[10] || '-', statusVal, r[12] || '']);
-      row.height = 72;
+    const thinBorder = { top: { style: 'thin', color: { argb: 'FF000000' } }, bottom: { style: 'thin', color: { argb: 'FF000000' } }, left: { style: 'thin', color: { argb: 'FF000000' } }, right: { style: 'thin', color: { argb: 'FF000000' } } };
+    ws.mergeCells('A1:J1'); ws.getCell('A1').value = 'LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2'; ws.getCell('A1').font = { bold: true, size: 12, color: { argb: 'FF000000' } }; ws.getCell('A1').alignment = { horizontal: 'left', vertical: 'middle' }; ws.getCell('A1').border = thinBorder; ws.getRow(1).height = 26;
+    ws.mergeCells('A2:J2'); ws.getCell('A2').value = `Dicetak: ${tanggal} | ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}`; ws.getCell('A2').font = { size: 9, color: { argb: 'FF000000' } }; ws.getCell('A2').alignment = { horizontal: 'left', vertical: 'middle' }; ws.getCell('A2').border = thinBorder; ws.getRow(2).height = 20;
+    const headerRow = ws.addRow(['No', 'Nama Relawan', 'Divisi / Shift', 'Jadwal', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Status']);
+    headerRow.font = { bold: true, size: 9.5, color: { argb: 'FF000000' } }; headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; headerRow.height = 24;
+    headerRow.eachCell(cell => { cell.border = thinBorder; });
+    [6, Math.min(42, Math.max(22, maxNameLen + 4)), 22, 20, 11, 11, 11, 13, 30, 14].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    items.forEach((it, idx) => {
+      const rowNum = idx + 4;
+      const row = ws.addRow([it.no, it.nama, it.div, it.jadwal, it.masuk, it.pulang, it.durasi, '', it.areaGps, it.status]);
+      row.height = 64;
       row.eachCell((cell, ci) => {
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
         cell.border = thinBorder;
-        cell.font = { size: 9.5, bold: ci === 2 || ci === 12, color: { argb: 'FF111111' } };
-        cell.alignment = { horizontal: (ci === 2 || ci === 3 || ci === 10 || ci === 13) ? 'left' : 'center', vertical: 'middle', wrapText: true };
+        cell.font = { size: 9, bold: ci === 2 || ci === 10, color: { argb: 'FF000000' } };
+        cell.alignment = { horizontal: (ci === 2 || ci === 3 || ci === 9) ? 'left' : 'center', vertical: 'middle', wrapText: true };
       });
-      if (typeof r[8] === 'string' && r[8].startsWith('data:image/jpeg;base64,')) {
-        const imageId = wb.addImage({ base64: r[8].split(',')[1], extension: 'jpeg' });
-        ws.addImage(imageId, { tl: { col: 8.15, row: rowNum - 0.9 }, ext: { width: 54, height: 72 }, editAs: 'oneCell' });
+      if (typeof it.foto === 'string' && it.foto.startsWith('data:image/jpeg;base64,')) {
+        const imageId = wb.addImage({ base64: it.foto.split(',')[1], extension: 'jpeg' });
+        ws.addImage(imageId, { tl: { col: 7.2, row: rowNum - 0.92 }, ext: { width: 45, height: 60 }, editAs: 'oneCell' });
       }
     });
-    const sigRowIdx = resolvedRows.length + 5;
-    const accName = signers?.accounting || '_________________________';
-    const chairName = signers?.chair || '_________________________';
-    ws.mergeCells(`A${sigRowIdx}:E${sigRowIdx}`); ws.getCell(`A${sigRowIdx}`).value = 'Diperiksa oleh,'; ws.getCell(`A${sigRowIdx}`).alignment = { horizontal: 'center' };
-    ws.mergeCells(`A${sigRowIdx + 1}:E${sigRowIdx + 1}`); ws.getCell(`A${sigRowIdx + 1}`).value = 'Akuntansi SPPG'; ws.getCell(`A${sigRowIdx + 1}`).font = { bold: true }; ws.getCell(`A${sigRowIdx + 1}`).alignment = { horizontal: 'center' };
-    ws.mergeCells(`A${sigRowIdx + 5}:E${sigRowIdx + 5}`); ws.getCell(`A${sigRowIdx + 5}`).value = accName; ws.getCell(`A${sigRowIdx + 5}`).font = { bold: true }; ws.getCell(`A${sigRowIdx + 5}`).alignment = { horizontal: 'center' }; ws.getCell(`A${sigRowIdx + 5}`).border = { top: { style: 'thin', color: { argb: 'FF333333' } } };
-    ws.mergeCells(`I${sigRowIdx}:M${sigRowIdx}`); ws.getCell(`I${sigRowIdx}`).value = `Pandeglang, ${tanggal}`; ws.getCell(`I${sigRowIdx}`).alignment = { horizontal: 'center' };
-    ws.mergeCells(`I${sigRowIdx + 1}:M${sigRowIdx + 1}`); ws.getCell(`I${sigRowIdx + 1}`).value = 'Mengetahui, Ketua SPPG'; ws.getCell(`I${sigRowIdx + 1}`).font = { bold: true }; ws.getCell(`I${sigRowIdx + 1}`).alignment = { horizontal: 'center' };
-    ws.mergeCells(`I${sigRowIdx + 5}:M${sigRowIdx + 5}`); ws.getCell(`I${sigRowIdx + 5}`).value = chairName; ws.getCell(`I${sigRowIdx + 5}`).font = { bold: true }; ws.getCell(`I${sigRowIdx + 5}`).alignment = { horizontal: 'center' }; ws.getCell(`I${sigRowIdx + 5}`).border = { top: { style: 'thin', color: { argb: 'FF333333' } } };
+    const sigRowIdx = items.length + 5;
+    ws.mergeCells(`A${sigRowIdx}:D${sigRowIdx}`); ws.getCell(`A${sigRowIdx}`).value = 'Diperiksa oleh,';
+    ws.mergeCells(`A${sigRowIdx + 1}:D${sigRowIdx + 1}`); ws.getCell(`A${sigRowIdx + 1}`).value = 'Akuntansi SPPG'; ws.getCell(`A${sigRowIdx + 1}`).font = { bold: true };
+    ws.mergeCells(`A${sigRowIdx + 5}:D${sigRowIdx + 5}`); ws.getCell(`A${sigRowIdx + 5}`).value = resolvedSigners.accounting; ws.getCell(`A${sigRowIdx + 5}`).font = { bold: true }; ws.getCell(`A${sigRowIdx + 5}`).alignment = { horizontal: 'center' }; ws.getCell(`A${sigRowIdx + 5}`).border = { top: { style: 'thin', color: { argb: 'FF000000' } } };
+    ws.mergeCells(`G${sigRowIdx}:J${sigRowIdx}`); ws.getCell(`G${sigRowIdx}`).value = `Pandeglang, ${tanggal}`;
+    ws.mergeCells(`G${sigRowIdx + 1}:J${sigRowIdx + 1}`); ws.getCell(`G${sigRowIdx + 1}`).value = 'Mengetahui, Ketua SPPG'; ws.getCell(`G${sigRowIdx + 1}`).font = { bold: true };
+    ws.mergeCells(`G${sigRowIdx + 5}:J${sigRowIdx + 5}`); ws.getCell(`G${sigRowIdx + 5}`).value = resolvedSigners.chair; ws.getCell(`G${sigRowIdx + 5}`).font = { bold: true }; ws.getCell(`G${sigRowIdx + 5}`).alignment = { horizontal: 'center' }; ws.getCell(`G${sigRowIdx + 5}`).border = { top: { style: 'thin', color: { argb: 'FF000000' } } };
     const buffer = await wb.xlsx.writeBuffer();
     downloadBlob(buffer, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-    showToast(`Excel .XLSX monokrom (${cfg.paperLabel}) berhasil diunduh.`, "success");
+    showToast(`Excel .XLSX polos (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
 
-  function exportCSV(cfg = getExportPaperConfig(), rows = buildRows(), signers = getActiveSigners()) {
+  function exportCSV(cfg = getExportPaperConfig(), rows = buildRows(), signers = null) {
+    const items = getPdfLikeExportRows(rows);
     const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows);
-    const header = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
+    const resolvedSigners = getResolvedSigners(getUsers(), signers);
+    const headers = ['No', 'Nama Relawan', 'Divisi / Shift', 'Jadwal', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Status'];
     const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().replace(/"/g, '""');
-    const accName = signers?.accounting || '_________________________';
-    const chairName = signers?.chair || '_________________________';
     const csv = '\uFEFF' + [
       `"LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`,
-      `"Dicetak: ${clean(tanggal)} ${clean(jam)} WIB | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}"`,
-      header.map(v => `"${clean(v)}"`).join(','),
-      ...rows.map(r => { const c = [...r]; c[3] = stripShiftTimeLabel(c[3]); return c.map(v => `"${clean(v)}"`).join(','); }),
+      `"Dicetak: ${clean(tanggal)} | ${clean(jam)} WIB | Kertas: ${clean(cfg.paperLabel)} (${clean(cfg.orientation)}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}"`,
+      headers.map(h => `"${clean(h)}"`).join(','),
+      ...items.map(it => [it.no, it.nama, it.div, it.jadwal, it.masuk, it.pulang, it.durasi, it.foto, it.areaGps, it.status].map(v => `"${clean(v)}"`).join(',')),
       '',
-      `"Diperiksa oleh, Akuntansi SPPG","","","","","","Pandeglang, ${clean(tanggal)} - Mengetahui, Ketua SPPG"`,
-      `"${clean(accName)}","","","","","","${clean(chairName)}"`
+      `"Diperiksa oleh, Akuntansi SPPG","","","Pandeglang, ${clean(tanggal)} - Mengetahui, Ketua SPPG"`,
+      `"${clean(resolvedSigners.accounting)}","","","${clean(resolvedSigners.chair)}"`
     ].join('\r\n');
     downloadBlob(csv, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.csv`, 'text/csv;charset=utf-8;');
     showToast(`CSV (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
 
-  function exportExcelXLS(cfg = getExportPaperConfig(), rows = buildRows(), signers = getActiveSigners()) {
-    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows), { weights: colPercents } = getDynamicColumnWeights(rows);
-    const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (3:4)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
-    const rowsHtml = rows.map(r => {
-      const vals = [r[0], r[1], r[2], stripShiftTimeLabel(r[3]), r[4], r[5], r[6], r[7], formatExcelPhotoCell(r[8]), r[9], r[10], r[11], r[12]];
-      return `<tr style="height:62px;background:#ffffff;"><td style="border:1px solid #808080;padding:6px;vertical-align:middle;text-align:center;color:#111111;font-weight:700;">${escapeHtml(vals[0])}</td>${vals.slice(1).map((c, idx) => { const ci = idx + 1; return `<td style="border:1px solid #808080;padding:6px;vertical-align:middle;text-align:${(ci === 1 || ci === 2 || ci === 9 || ci === 12) ? 'left' : 'center'};color:#111111;font-weight:${ci === 11 ? '700' : '400'};">${ci === 8 ? c : escapeHtml(c)}</td>`; }).join('')}</tr>`;
+  function exportExcelXLS(cfg = getExportPaperConfig(), rows = buildRows(), signers = null) {
+    const items = getPdfLikeExportRows(rows);
+    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows);
+    const resolvedSigners = getResolvedSigners(getUsers(), signers);
+    const headers = ['No', 'Nama Relawan', 'Divisi / Shift', 'Jadwal', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Status'];
+    const rowsHtml = items.map(it => {
+      const fotoHtml = formatExcelPhotoCell(it.foto);
+      return `<tr style="height:60px;background:#ffffff;">
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;font-weight:700;">${escapeHtml(it.no)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:left;color:#000000;font-weight:700;">${escapeHtml(it.nama)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:left;color:#000000;">${escapeHtml(it.div)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.jadwal)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.masuk)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.pulang)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.durasi)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${fotoHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:left;color:#000000;">${escapeHtml(it.areaGps)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;font-weight:700;">${escapeHtml(it.status)}</td>
+      </tr>`;
     }).join('');
-    const accName = signers?.accounting || '_________________________';
-    const chairName = signers?.chair || '_________________________';
-    const html = `\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:'Segoe UI',Arial,sans-serif;font-size:10pt;}th{background:#404040;color:#ffffff;border:1px solid #262626;padding:8px;}</style></head><body><table><colgroup>${colPercents.map(p => `<col style="width:${p.toFixed(2)}%;">`).join('')}</colgroup><tr><td colspan="13" style="background:#262626;color:#ffffff;text-align:center;font-weight:bold;padding:10px;font-size:12pt;">LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr><tr><td colspan="13" style="background:#f2f2f2;color:#1f1f1f;text-align:center;font-weight:bold;padding:6px;">Dicetak: ${escapeHtml(tanggal)} ${escapeHtml(jam)} WIB | Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}</td></tr><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${rowsHtml}<tr><td colspan="13" style="border:none;height:28px;"></td></tr><tr><td colspan="5" style="border:none;text-align:center;">Diperiksa oleh,<br><b>Akuntansi SPPG</b><br><br><br><br><span style="border-top:1px solid #333;padding-top:4px;display:inline-block;min-width:220px;"><b>${escapeHtml(accName)}</b></span></td><td colspan="3" style="border:none;"></td><td colspan="5" style="border:none;text-align:center;">Pandeglang, ${escapeHtml(tanggal)}<br><b>Mengetahui, Ketua SPPG</b><br><br><br><br><span style="border-top:1px solid #333;padding-top:4px;display:inline-block;min-width:220px;"><b>${escapeHtml(chairName)}</b></span></td></tr></table></body></html>`;
+    const html = `\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:'Segoe UI',Arial,sans-serif;font-size:9.5pt;background:#ffffff;color:#000000;}th{background:#ffffff;color:#000000;border:1px solid #000000;padding:6px;}</style></head><body><table>
+      <tr><td colspan="10" style="background:#ffffff;color:#000000;border:1px solid #000000;font-weight:bold;padding:8px;font-size:11.5pt;">LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr>
+      <tr><td colspan="10" style="background:#ffffff;color:#000000;border:1px solid #000000;padding:5px;font-size:9pt;">Dicetak: ${escapeHtml(tanggal)} | ${escapeHtml(jam)} WIB | Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}</td></tr>
+      <tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
+      ${rowsHtml}
+      <tr><td colspan="10" style="border:none;height:24px;"></td></tr>
+      <tr>
+        <td colspan="4" style="border:none;text-align:center;">Diperiksa oleh,<br><b>Akuntansi SPPG</b><br><br><br><span style="border-top:1px solid #000;padding-top:3px;display:inline-block;min-width:200px;"><b>${escapeHtml(resolvedSigners.accounting)}</b></span></td>
+        <td colspan="2" style="border:none;"></td>
+        <td colspan="4" style="border:none;text-align:center;">Pandeglang, ${escapeHtml(tanggal)}<br><b>Mengetahui, Ketua SPPG</b><br><br><br><span style="border-top:1px solid #000;padding-top:3px;display:inline-block;min-width:200px;"><b>${escapeHtml(resolvedSigners.chair)}</b></span></td>
+      </tr>
+    </table></body></html>`;
     downloadBlob(html, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
-    showToast(`XLS monokrom (${cfg.paperLabel}) berhasil diunduh.`, "success");
+    showToast(`XLS polos (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
 
   function downloadBlob(content, filename, mime) {
