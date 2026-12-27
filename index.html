@@ -758,7 +758,7 @@
       <div id="adminExportFooter" class="admin-export-footer">
         <span class="export-label">Unduh file :</span>
         <div class="export-btns">
-          <button class="btn-pdf btn-export" type="button" onclick="bukaModalExport('PDF')" title="Pilih ukuran kertas &amp; unduh rekap_absensi.pdf">
+          <button class="btn-pdf btn-export" type="button" onclick="bukaModalExport('PDF')" title="Pilih ukuran kertas &amp; unduh laporan_kehadiran.pdf">
             <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <path d="M6 2h8l5 5v15a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1Z" fill="#fff" fill-opacity=".18" stroke="#fff" stroke-width="1.6"/>
               <path d="M14 2v5h5" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/>
@@ -803,7 +803,7 @@
 <div id="modalExportOptions" class="modal-backdrop hidden">
   <div class="modal-card" style="text-align:left;">
     <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Pengaturan Kertas &amp; Unduh (<span id="exportFormatLabel">PDF</span>)</h3>
-    <p class="note" style="margin:0 0 12px;">Ukuran kertas mengikuti standar Microsoft Office &amp; lebar kolom nama relawan otomatis menyesuaikan panjang abjad.</p>
+    <p class="note" style="margin:0 0 12px;">Laporan kehadiran BGN otomatis mengikuti seluruh relawan di database Admin dengan 1 blok pengesahan (Akuntansi SPPG &amp; Ketua SPPG) di halaman terakhir.</p>
     <label for="exportPaperSize">Ukuran Kertas (Standar Microsoft)</label>
     <select id="exportPaperSize" onchange="updateExportPreviewInfo()">
       <option value="A4">A4 (210 &times; 297 mm)</option>
@@ -1302,7 +1302,7 @@
     grid.innerHTML = slots.map((code, i) => {
       const idx = i + 1;
       const isCustom = Boolean(DIVISION_SCHEDULES[code]?.isCustom) || idx > DEFAULT_12_COLUMN_ORDER.length;
-      return `<div class="order-slots-item ${isCustom ? 'is-custom-slot' : ''}"><div class="order-slot-head"><label for="orderSlot${idx}">Kolom ${idx} (Prioritas ${idx})</label><button type="button" class="btn-del-slot" onclick="hapusSlotPrioritas(${i})">&times;</button></div><select id="orderSlot${idx}" onchange="simpanUrutanManual12Kolom(true)"></select></div>`;
+      return `<div class="order-slot-item ${isCustom ? 'is-custom-slot' : ''}"><div class="order-slot-head"><label for="orderSlot${idx}">Kolom ${idx} (Prioritas ${idx})</label><button type="button" class="btn-del-slot" onclick="hapusSlotPrioritas(${i})">&times;</button></div><select id="orderSlot${idx}" onchange="simpanUrutanManual12Kolom(true)"></select></div>`;
     }).join('');
   }
   function syncOrderSlots12UI(slots = getOrderSlots12()) {
@@ -1975,7 +1975,6 @@
     updateLoginLockUI(); updateUserDashLockUI();
   }
 
-  // Inisialisasi setelah getUsers terdefinisi agar tidak memicu ReferenceError
   setInterval(updateClock, 1000); updateClock();
   syncDivisionSelectOptions(); syncSecuritySelectLabels(); syncOrderSlots12UI();
   setPendingMetaQueue(getPendingMetaQueue());
@@ -2185,35 +2184,119 @@
   function hapusUser(id) { if (!isAdminAuthenticated || !confirm("Hapus data relawan ini?")) return; if (editingUserId === id) editingUserId = null; saveUsers(getUsers().filter(u => u.id !== id)); renderAdminTable(); showToast("Data relawan dihapus.", "success"); }
   function resetAbsenHarian() { if (!isAdminAuthenticated || !confirm("Atur ulang semua absensi hari ini?")) return; editingUserId = null; saveUsers(getUsers().map(u => ({ ...u, masuk: null, pulang: null, status: 'Belum Hadir', statusManual: false, fotoMasuk: null, lokasiMasuk: null, areaLokasiMasuk: null }))); renderAdminTable(); showToast("Absensi harian telah diatur ulang.", "success"); }
 
+  // =========================================================================
+  // EKSPOR LAPORAN KEHADIRAN BGN (DINAMIS DARI DATABASE ADMIN + 2 TTD AKHIR)
+  // =========================================================================
   const buildRows = () => getSortedAdminUsers(getUsers()).map((u, i) => {
     const sched = getSchedule(u);
-    return [i + 1, u.nama, u.email, stripShiftTimeLabel(sched.label || u.divisi || '-'), `${sched.start} (${getRentang(sched.start)})`, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status, u.catatan || ''];
+    return [
+      i + 1,
+      u.nama || '-',
+      u.email || '-',
+      stripShiftTimeLabel(sched.label || u.divisi || '-'),
+      `${sched.start} (${getRentang(sched.start)})`,
+      u.masuk || '00:00:00',
+      u.pulang || '00:00:00',
+      (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00',
+      u.fotoMasuk || '-',
+      u.areaLokasiMasuk || '-',
+      u.lokasiMasuk || '-',
+      u.status || 'Belum Hadir',
+      u.catatan || ''
+    ];
   });
-  function canvasToJpegDataUrl(canvas, quality = 0.74) { try { const out = canvas.toDataURL('image/jpeg', quality); return out.startsWith('data:image/jpeg;base64,') ? out : ''; } catch { return ''; } }
-  function loadImageWithCors(src, useCors = true) { return new Promise(resolve => { const img = new Image(); if (useCors) img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer'; const timer = setTimeout(() => resolve(null), 6000); img.onload = () => { clearTimeout(timer); resolve(img); }; img.onerror = () => { clearTimeout(timer); resolve(null); }; img.src = src; }); }
+
+  function getExportSummaryCounts(rows) {
+    let ok = 0, late = 0, wait = 0;
+    for (const r of rows) {
+      if (r[11] === 'Tepat Waktu') ok++;
+      else if (r[11] === 'Terlambat') late++;
+      else wait++;
+    }
+    return { total: rows.length, ok, late, wait };
+  }
+
+  function canvasToJpegDataUrl(canvas, quality = 0.72) {
+    try {
+      const out = canvas.toDataURL('image/jpeg', quality);
+      return out.startsWith('data:image/jpeg;base64,') ? out : '';
+    } catch { return ''; }
+  }
+  function loadImageWithCors(src, useCors = true) {
+    return new Promise(resolve => {
+      const img = new Image();
+      if (useCors) img.crossOrigin = 'anonymous';
+      img.referrerPolicy = 'no-referrer';
+      const timer = setTimeout(() => resolve(null), 6000);
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = src;
+    });
+  }
   async function dataUrlToJpegCanvas(dataUrl) {
-    const raw = String(dataUrl || '').trim(); if (!raw.startsWith('data:image/')) return '';
-    const img = await loadImageWithCors(raw, false); if (!img) return raw.startsWith('data:image/jpeg;base64,') ? raw : '';
-    const canvas = document.createElement('canvas'); canvas.width = 240; canvas.height = 320;
-    const ctx = canvas.getContext('2d'), crop = compute34CropRect(img.naturalWidth || img.width || 3, img.naturalHeight || img.height || 4);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 240, 320); ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
-    return canvasToJpegDataUrl(canvas, 0.74);
+    const raw = String(dataUrl || '').trim();
+    if (!raw.startsWith('data:image/')) return '';
+    const img = await loadImageWithCors(raw, false);
+    if (!img) return raw.startsWith('data:image/jpeg;base64,') ? raw : '';
+    const canvas = document.createElement('canvas');
+    canvas.width = 240; canvas.height = 320;
+    const ctx = canvas.getContext('2d');
+    const crop = compute34CropRect(img.naturalWidth || img.width || 3, img.naturalHeight || img.height || 4);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 240, 320);
+    ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
+    return canvasToJpegDataUrl(canvas, 0.72);
   }
   async function resolvePhotoForExport(rawUrl) {
-    const raw = String(rawUrl || '').trim(); if (!raw || raw === '-') return '';
+    const raw = String(rawUrl || '').trim();
+    if (!raw || raw === '-') return '';
     if (raw.startsWith('data:image/')) return await dataUrlToJpegCanvas(raw);
     const driveId = extractDriveIdFromUrl(raw);
     if (driveId && hasCloudApi()) {
-      try { const res = await fetchWithTimeout(`${API_URL}?action=photo&id=${encodeURIComponent(driveId)}`, { cache: 'no-store' }, 5000); const data = await res.json().catch(() => null); const cand = data?.dataUrl || data?.base64 || data?.url || ''; if (typeof cand === 'string' && cand.startsWith('data:image/')) { const jpeg = await dataUrlToJpegCanvas(cand); if (jpeg) return jpeg; } } catch (_) {}
+      try {
+        const res = await fetchWithTimeout(`${API_URL}?action=photo&id=${encodeURIComponent(driveId)}`, { cache: 'no-store' }, 5000);
+        const data = await res.json().catch(() => null);
+        const cand = data?.dataUrl || data?.base64 || data?.url || '';
+        if (typeof cand === 'string' && cand.startsWith('data:image/')) {
+          const jpeg = await dataUrlToJpegCanvas(cand);
+          if (jpeg) return jpeg;
+        }
+      } catch (_) {}
     }
     for (const src of [...new Set([normalizePhotoUrl(raw), driveId ? `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveId)}` : '', raw].filter(Boolean))]) {
-      try { const res = await fetchWithTimeout(src, { mode: 'cors', cache: 'no-store' }, 5000); if (res.ok) { const blob = await res.blob(), url = URL.createObjectURL(blob), img = await loadImageWithCors(url, false); URL.revokeObjectURL(url); if (img) { const c = document.createElement('canvas'); c.width = 240; c.height = 320; const ctx = c.getContext('2d'), crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height); ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320); const jpeg = canvasToJpegDataUrl(c, 0.74); if (jpeg) return jpeg; } } } catch (_) {}
-      const img = await loadImageWithCors(src, true); if (img) { const jpeg = await dataUrlToJpegCanvas(img.src); if (jpeg) return jpeg; }
+      try {
+        const res = await fetchWithTimeout(src, { mode: 'cors', cache: 'no-store' }, 5000);
+        if (res.ok) {
+          const blob = await res.blob(), url = URL.createObjectURL(blob), img = await loadImageWithCors(url, false);
+          URL.revokeObjectURL(url);
+          if (img) {
+            const c = document.createElement('canvas'); c.width = 240; c.height = 320;
+            const ctx = c.getContext('2d'), crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
+            ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
+            const jpeg = canvasToJpegDataUrl(c, 0.72);
+            if (jpeg) return jpeg;
+          }
+        }
+      } catch (_) {}
+      const img = await loadImageWithCors(src, true);
+      if (img) {
+        const jpeg = await dataUrlToJpegCanvas(img.src);
+        if (jpeg) return jpeg;
+      }
     }
     return '';
   }
-  async function resolveRowsWithPhotos(rows) { const out = []; for (const r of rows) { const copy = [...r]; copy[8] = (await resolvePhotoForExport(copy[8])) || '-'; out.push(copy); } return out; }
-  const formatExcelPhotoCell = val => (typeof val === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(val)) ? `<img src="${val}" width="42" height="56" style="width:31.5pt;height:42pt;object-fit:cover;display:block;margin:0 auto;" alt="Foto 3:4">` : escapeHtml(val && val !== '-' ? val : '-');
+  async function resolveRowsWithPhotos(rows) {
+    const out = [];
+    for (const r of rows) {
+      const copy = [...r];
+      copy[8] = (await resolvePhotoForExport(copy[8])) || '-';
+      out.push(copy);
+    }
+    return out;
+  }
+  const formatExcelPhotoCell = val => (typeof val === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(val))
+    ? `<img src="${val}" width="42" height="56" style="width:31.5pt;height:42pt;object-fit:cover;display:block;margin:0 auto;" alt="Foto 3:4">`
+    : escapeHtml(val && val !== '-' ? val : '-');
 
   function getExportPaperConfig() {
     const paperKey = $('exportPaperSize')?.value || 'A4', orientation = $('exportOrientation')?.value || 'landscape', spec = PAPER_SPECS[paperKey] || PAPER_SPECS.A4, isLandscape = orientation === 'landscape';
@@ -2222,93 +2305,279 @@
   }
   function getDynamicColumnWeights(rows) {
     const baseWeights = [3.5, 11, 13, 13, 8.5, 6.5, 6.5, 6.5, 6, 10.5, 9, 6.5, 6.5];
-    const maxNameLen = rows.reduce((max, r) => Math.max(max, String(r[1] || '').trim().length), 12), maxEmailLen = rows.reduce((max, r) => Math.max(max, String(r[2] || '').trim().length), 14);
-    const extraName = Math.min(18, Math.max(0, (maxNameLen - 16) * 0.65)), extraEmail = Math.min(8, Math.max(0, (maxEmailLen - 22) * 0.25));
+    const maxNameLen = rows.reduce((max, r) => Math.max(max, String(r[1] || '').trim().length), 12);
+    const maxEmailLen = rows.reduce((max, r) => Math.max(max, String(r[2] || '').trim().length), 14);
+    const extraName = Math.min(18, Math.max(0, (maxNameLen - 16) * 0.65));
+    const extraEmail = Math.min(8, Math.max(0, (maxEmailLen - 22) * 0.25));
     const weights = [...baseWeights]; weights[1] += extraName; weights[2] += extraEmail;
     const total = weights.reduce((a, b) => a + b, 0);
     return { weights: weights.map(w => (w / total) * 100), maxNameLen, extraName };
   }
-  function bukaModalExport(format) { if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap.", "error"); pendingExportFormat = format; $('exportFormatLabel').textContent = format === 'XLS' ? 'XLS (.XLS)' : (format === 'XLSX' ? 'EXCEL (.XLSX)' : format); updateExportPreviewInfo(); toggleModal('modalExportOptions', true); }
-  function updateExportPreviewInfo() { const cfg = getExportPaperConfig(), rows = buildRows(), { maxNameLen, extraName } = getDynamicColumnWeights(rows); $('exportPreviewInfo').innerHTML = `<strong>Kertas:</strong> ${escapeHtml(cfg.paperLabel)} (${cfg.wMm.toFixed(1)} &times; ${cfg.hMm.toFixed(1)} mm &bull; ${cfg.isLandscape ? 'Landscape' : 'Portrait'})<br><strong>Nama Terpanjang di Database:</strong> ${maxNameLen} karakter &rarr; Lebar kolom Nama otomatis ditambah <strong>+${extraName.toFixed(1)}%</strong>.`; }
+  function bukaModalExport(format) {
+    if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat mengunduh rekap.", "error");
+    pendingExportFormat = format;
+    $('exportFormatLabel').textContent = format === 'XLS' ? 'XLS (.XLS)' : (format === 'XLSX' ? 'EXCEL (.XLSX)' : format);
+    updateExportPreviewInfo();
+    toggleModal('modalExportOptions', true);
+  }
+  function updateExportPreviewInfo() {
+    const cfg = getExportPaperConfig(), rows = buildRows(), counts = getExportSummaryCounts(rows), { maxNameLen, extraName } = getDynamicColumnWeights(rows);
+    $('exportPreviewInfo').innerHTML =
+      `<strong>Total Relawan Database:</strong> ${counts.total} (Tepat Waktu: ${counts.ok} &bull; Terlambat: ${counts.late} &bull; Belum Hadir: ${counts.wait})<br>` +
+      `<strong>Kertas:</strong> ${escapeHtml(cfg.paperLabel)} (${cfg.wMm.toFixed(1)} &times; ${cfg.hMm.toFixed(1)} mm &bull; ${cfg.isLandscape ? 'Landscape' : 'Portrait'})<br>` +
+      `<strong>Pengesahan:</strong> 1 blok akhir (Akuntansi SPPG &amp; Ketua SPPG) &bull; Lebar Nama: +${extraName.toFixed(1)}% (${maxNameLen} karakter).`;
+  }
   async function prosesUnduhExport() {
-    const cfg = getExportPaperConfig(); toggleModal('modalExportOptions', false); const baseRows = buildRows();
+    const cfg = getExportPaperConfig();
+    toggleModal('modalExportOptions', false);
+    const baseRows = buildRows();
     await withLoading(async () => {
-      if (pendingExportFormat === 'PDF') exportPDF(cfg, await resolveRowsWithPhotos(baseRows));
+      if (pendingExportFormat === 'PDF') await exportPDF(cfg, await resolveRowsWithPhotos(baseRows));
       else if (pendingExportFormat === 'XLS') exportExcelXLS(cfg, await resolveRowsWithPhotos(baseRows));
       else if (pendingExportFormat === 'XLSX') await exportExcelXLSX(cfg, await resolveRowsWithPhotos(baseRows));
       else exportCSV(cfg, baseRows);
-    }, `Menyiapkan ${pendingExportFormat}...`, "Mengompres foto 3:4 & menyusun tabel");
+    }, `Menyiapkan ${pendingExportFormat}...`, "Mengompres foto 3:4 & menyusun laporan BGN");
   }
+
+  function jpegDataUrlToBytes(dataUrl) {
+    const m = String(dataUrl || '').match(/^data:image\/jpe?g;base64,([A-Za-z0-9+/=]+)$/i);
+    if (!m) return null;
+    try {
+      const bin = atob(m[1]), bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return bytes;
+    } catch { return null; }
+  }
+  function wrapPdfText(text, maxChars) {
+    const words = String(text ?? '-').replace(/\s+/g, ' ').trim().split(' ');
+    const lines = []; let cur = '';
+    for (const w of words) {
+      if (!cur) cur = w.slice(0, maxChars);
+      else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
+      else { lines.push(cur); cur = w.slice(0, maxChars); }
+    }
+    if (cur) lines.push(cur);
+    return lines.length ? lines : ['-'];
+  }
+  const pdfEscape = v => String(v ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+
+  function buildPDFBlob(rows, meta, cfg) {
+    const pageW = cfg.wPt, pageH = cfg.hPt, margin = 20, tableW = pageW - margin * 2;
+    const enc = new TextEncoder(), parts = [], offsets = [0];
+    let byteLen = 0, nextObjId = 1;
+    const pushChunk = ch => { const b = typeof ch === 'string' ? enc.encode(ch) : ch; parts.push(b); byteLen += b.length; };
+    const pushObj = (id, head, binBody) => { offsets[id] = byteLen; pushChunk(`${id} 0 obj\n${head}\n`); pushChunk(binBody); pushChunk('\nendobj\n'); };
+
+    const colDefs = [
+      { key: 'no', label: 'No', w: 28, align: 'c' },
+      { key: 'nama', label: 'Nama Relawan', w: 124, align: 'l' },
+      { key: 'div', label: 'Divisi / Shift', w: 92, align: 'l' },
+      { key: 'jadwal', label: 'Jadwal', w: 86, align: 'c' },
+      { key: 'masuk', label: 'Masuk', w: 56, align: 'c' },
+      { key: 'pulang', label: 'Pulang', w: 56, align: 'c' },
+      { key: 'dur', label: 'Durasi', w: 54, align: 'c' },
+      { key: 'foto', label: 'Foto 3:4', w: 48, align: 'c' },
+      { key: 'lok', label: 'Area & GPS', w: 112, align: 'l' },
+      { key: 'status', label: 'Status', w: 66, align: 'c' }
+    ];
+    const sumW = colDefs.reduce((a, c) => a + c.w, 0);
+    const cols = colDefs.map(c => ({ ...c, w: (c.w / sumW) * tableW }));
+
+    const imgEntries = [];
+    rows.forEach((r, idx) => {
+      const bytes = jpegDataUrlToBytes(r[8]);
+      if (bytes) imgEntries.push({ rowIdx: idx, name: `Im${imgEntries.length + 1}`, bytes, w: 240, h: 320 });
+    });
+    const imgByRow = new Map(imgEntries.map(e => [e.rowIdx, e]));
+
+    const catalogId = nextObjId++, pagesId = nextObjId++, fontRegId = nextObjId++, fontBoldId = nextObjId++;
+    const imgObjs = imgEntries.map(e => ({ ...e, objId: nextObjId++ }));
+
+    const drawHeader = (ops, pageNum, totalPages) => {
+      ops.push('0.03 0.12 0.29 rg', `${margin} ${pageH - 58} ${tableW} 38 re f`);
+      ops.push('0.82 0.69 0.42 rg', `${margin} ${pageH - 61} ${tableW} 3 re f`);
+      ops.push('1 1 1 rg', 'BT', '/F2 11.2 Tf', `${margin + 12} ${pageH - 38} Td`, `(${pdfEscape('LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2')}) Tj`, 'ET');
+      ops.push('0.98 0.90 0.68 rg', 'BT', '/F1 8 Tf', `${margin + 12} ${pageH - 52} Td`, `(${pdfEscape(`Dicetak: ${meta.tanggal} | ${meta.jam} WIB  |  Kertas: ${cfg.paperLabel} (${cfg.orientation})`)}) Tj`, 'ET');
+      ops.push('0.96 0.97 0.99 rg', `${margin} ${pageH - 84} ${tableW} 20 re f`);
+      ops.push('0.80 0.85 0.91 RG', '0.6 w', `${margin} ${pageH - 84} ${tableW} 20 re S`);
+      ops.push('0.05 0.15 0.34 rg', 'BT', '/F2 8.1 Tf', `${margin + 10} ${pageH - 71} Td`, `(${pdfEscape(`Total Database: ${meta.total}   |   Tepat Waktu: ${meta.ok}   |   Terlambat: ${meta.late}   |   Belum Hadir: ${meta.wait}`)}) Tj`, 'ET');
+      ops.push('BT', '/F1 7.9 Tf', `${margin + tableW - 76} ${pageH - 71} Td`, `(${pdfEscape(`Hal. ${pageNum} / ${totalPages}`)}) Tj`, 'ET');
+      let x = margin, hy = pageH - 112;
+      ops.push('0.05 0.16 0.38 rg', `${margin} ${hy} ${tableW} 24 re f`, '1 1 1 rg');
+      for (const c of cols) { ops.push('BT', '/F2 7.8 Tf', `${x + 5} ${hy + 9} Td`, `(${pdfEscape(c.label)}) Tj`, 'ET'); x += c.w; }
+      return hy;
+    };
+
+    const drawFooter = (ops, pageNum, totalPages, isLastPage) => {
+      const fy = 22;
+      ops.push('0.42 0.48 0.56 rg', 'BT', '/F1 7.5 Tf', `${margin} ${fy} Td`, `(${pdfEscape('Badan Gizi Nasional - Makan Bergizi Gratis (MBG)')}) Tj`, 'ET');
+      ops.push('BT', '/F1 7.5 Tf', `${margin + tableW - 76} ${fy} Td`, `(${pdfEscape(`Halaman ${pageNum} dari ${totalPages}`)}) Tj`, 'ET');
+      if (isLastPage) {
+        const sigY = 48, colW = Math.min(210, tableW * 0.30), leftX = margin + 12, rightX = margin + tableW - colW - 12;
+        ops.push('0.08 0.14 0.24 rg', 'BT', '/F1 8 Tf', `${leftX} ${sigY + 46} Td`, `(${pdfEscape('Diperiksa oleh,')}) Tj`, 'ET');
+        ops.push('BT', '/F2 8.2 Tf', `${leftX} ${sigY + 34} Td`, `(${pdfEscape('Akuntansi SPPG')}) Tj`, 'ET');
+        ops.push('0.55 0.62 0.70 RG', '0.6 w', `${leftX} ${sigY + 8} m ${leftX + colW} ${sigY + 8} l S`);
+        ops.push('BT', '/F1 7.6 Tf', `${leftX} ${sigY - 4} Td`, `(${pdfEscape('SPPG Pandeglang Majasari Saruni 2')}) Tj`, 'ET');
+        ops.push('0.08 0.14 0.24 rg', 'BT', '/F1 8 Tf', `${rightX} ${sigY + 46} Td`, `(${pdfEscape(`Pandeglang, ${meta.tanggal}`)}) Tj`, 'ET');
+        ops.push('BT', '/F2 8.2 Tf', `${rightX} ${sigY + 34} Td`, `(${pdfEscape('Mengetahui, Ketua SPPG')}) Tj`, 'ET');
+        ops.push('0.55 0.62 0.70 RG', '0.6 w', `${rightX} ${sigY + 8} m ${rightX + colW} ${sigY + 8} l S`);
+        ops.push('BT', '/F1 7.6 Tf', `${rightX} ${sigY - 4} Td`, `(${pdfEscape('SPPG Pandeglang Majasari Saruni 2')}) Tj`, 'ET');
+      }
+    };
+
+    const prepared = rows.map((r, idx) => {
+      const cells = {
+        no: String(r[0] ?? idx + 1), nama: wrapPdfText(r[1], 25), div: wrapPdfText(stripShiftTimeLabel(r[3]), 18),
+        jadwal: wrapPdfText(r[4], 18), masuk: String(r[5] || '00:00:00'), pulang: String(r[6] || '00:00:00'),
+        dur: String(r[7] || '00:00:00'), foto: imgByRow.get(idx) || null,
+        lok: wrapPdfText([r[9], r[10]].filter(x => x && x !== '-').join(' ') || '-', 24),
+        status: String(r[11] || 'Belum Hadir')
+      };
+      const maxLines = Math.max(cells.nama.length, cells.div.length, cells.jadwal.length, cells.lok.length, 1);
+      return { cells, rowH: Math.max(cells.foto ? 48 : 24, maxLines * 10.5 + 10), status: cells.status };
+    });
+
+    const pagesOps = [];
+    let curOps = [], y = 0;
+    const startPage = () => { curOps = []; y = drawHeader(curOps, 0, 0); };
+    startPage();
+
+    for (const item of prepared) {
+      if (y - item.rowH < 126) { pagesOps.push(curOps); startPage(); }
+      y -= item.rowH;
+      const bg = item.status === 'Tepat Waktu' ? '0.90 0.96 0.92 rg' : item.status === 'Terlambat' ? '0.99 0.92 0.91 rg' : '1 1 1 rg';
+      curOps.push(bg, `${margin} ${y} ${tableW} ${item.rowH} re f`, '0.76 0.82 0.89 RG', '0.55 w', `${margin} ${y} ${tableW} ${item.rowH} re S`);
+      let x = margin;
+      for (const c of cols) {
+        curOps.push('0.76 0.82 0.89 RG', `${x} ${y} m ${x} ${y + item.rowH} l S`);
+        if (c.key === 'foto') {
+          if (item.cells.foto) {
+            const ix = x + (c.w - 27) / 2, iy = y + (item.rowH - 36) / 2;
+            curOps.push('q', `27.0 0 0 36.0 ${ix.toFixed(1)} ${iy.toFixed(1)} cm`, `/${item.cells.foto.name} Do`, 'Q');
+          } else curOps.push('0.35 0.40 0.48 rg', 'BT', '/F1 7.5 Tf', `${x + c.w / 2 - 3} ${y + item.rowH / 2 - 3} Td`, '(-) Tj', 'ET');
+        } else {
+          const lines = Array.isArray(item.cells[c.key]) ? item.cells[c.key] : [item.cells[c.key]];
+          const fg = item.status === 'Tepat Waktu' ? '0.10 0.48 0.26 rg' : item.status === 'Terlambat' ? '0.77 0.16 0.16 rg' : '0.08 0.14 0.24 rg';
+          curOps.push(fg);
+          lines.forEach((ln, li) => {
+            const ly = y + item.rowH - 13 - li * 10.5;
+            const tx = c.align === 'c' ? x + Math.max(4, (c.w - ln.length * 4.0) / 2) : x + 5;
+            curOps.push('BT', `${c.key === 'nama' || c.key === 'status' ? '/F2' : '/F1'} 7.8 Tf`, `${tx.toFixed(1)} ${ly.toFixed(1)} Td`, `(${pdfEscape(ln)}) Tj`, 'ET');
+          });
+        }
+        x += c.w;
+      }
+      curOps.push('0.76 0.82 0.89 RG', `${margin + tableW} ${y} m ${margin + tableW} ${y + item.rowH} l S`);
+    }
+    pagesOps.push(curOps);
+
+    const totalPages = pagesOps.length, pageSpecs = [];
+    pagesOps.forEach((ops, i) => {
+      const hOps = [], fOps = [];
+      drawHeader(hOps, i + 1, totalPages);
+      drawFooter(fOps, i + 1, totalPages, i === totalPages - 1);
+      const streamBin = enc.encode([...hOps, ...ops.slice(hOps.length), ...fOps].join('\n'));
+      pageSpecs.push({ pageId: nextObjId++, contentId: nextObjId++, streamBin });
+    });
+
+    pushChunk('%PDF-1.4\n');
+    pushObj(catalogId, `<< /Type /Catalog /Pages ${pagesId} 0 R >>`, '');
+    pushObj(pagesId, `<< /Type /Pages /Kids [${pageSpecs.map(p => `${p.pageId} 0 R`).join(' ')}] /Count ${pageSpecs.length} >>`, '');
+    pushObj(fontRegId, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '');
+    pushObj(fontBoldId, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>', '');
+    const xobjEntries = imgObjs.map(im => {
+      pushObj(im.objId, `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream`, im.bytes);
+      return `/${im.name} ${im.objId} 0 R`;
+    });
+    const xobjDict = xobjEntries.length ? `/XObject << ${xobjEntries.join(' ')} >>` : '';
+    for (const p of pageSpecs) {
+      pushObj(p.contentId, `<< /Length ${p.streamBin.length} >>\nstream`, p.streamBin);
+      pushObj(p.pageId, `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW.toFixed(1)} ${pageH.toFixed(1)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> ${xobjDict} >> /Contents ${p.contentId} 0 R >>`, '');
+    }
+    const totalObjs = nextObjId - 1, xrefPos = byteLen;
+    let xref = `xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`;
+    for (let i = 1; i <= totalObjs; i++) xref += `${String(offsets[i] || 0).padStart(10, '0')} 00000 n \n`;
+    pushChunk(`${xref}trailer\n<< /Size ${totalObjs + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  async function exportPDF(cfg = getExportPaperConfig(), rows = buildRows()) {
+    const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-')) ? rows : await resolveRowsWithPhotos(rows);
+    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(resolvedRows);
+    const blob = buildPDFBlob(resolvedRows, { tanggal, jam, ...counts }, cfg);
+    downloadBlob(blob, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.pdf`, 'application/pdf');
+    showToast(`PDF (${cfg.paperLabel}) berhasil diunduh.`, "success");
+  }
+
   async function exportExcelXLSX(cfg = getExportPaperConfig(), rows = buildRows()) {
     if (!isAdminAuthenticated || typeof ExcelJS === 'undefined') return showToast("ExcelJS belum siap.", "error");
     const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-')) ? rows : await resolveRowsWithPhotos(rows);
-    const { tanggal, jam } = getWIBParts(), { maxNameLen } = getDynamicColumnWeights(resolvedRows);
-    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Rekap_Absensi', { pageSetup: { paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)), orientation: cfg.isLandscape ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
-    ws.mergeCells('A1:M1'); ws.getCell('A1').value = 'REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2'; ws.getCell('A1').font = { bold: true, size: 12, color: { argb: 'FFFFFFFF' } }; ws.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF071E49' } }; ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(1).height = 28;
-    ws.mergeCells('A2:M2'); ws.getCell('A2').value = `Dicetak: ${tanggal} ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation})`; ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(2).height = 20;
+    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(resolvedRows), { maxNameLen } = getDynamicColumnWeights(resolvedRows);
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Laporan_Kehadiran', { pageSetup: { paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)), orientation: cfg.isLandscape ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
+    const thinBorder = { top: { style: 'thin', color: { argb: 'FFB5C3D6' } }, bottom: { style: 'thin', color: { argb: 'FFB5C3D6' } }, left: { style: 'thin', color: { argb: 'FFB5C3D6' } }, right: { style: 'thin', color: { argb: 'FFB5C3D6' } } };
+    ws.mergeCells('A1:M1'); ws.getCell('A1').value = 'LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2'; ws.getCell('A1').font = { bold: true, size: 13, color: { argb: 'FFFFFFFF' } }; ws.getCell('A1').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF071E49' } }; ws.getCell('A1').alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(1).height = 30;
+    ws.mergeCells('A2:M2'); ws.getCell('A2').value = `Dicetak: ${tanggal} ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}`; ws.getCell('A2').font = { bold: true, size: 9.5, color: { argb: 'FF071E49' } }; ws.getCell('A2').fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFDF6E4' } }; ws.getCell('A2').alignment = { horizontal: 'center', vertical: 'middle' }; ws.getRow(2).height = 22;
     const headerRow = ws.addRow(['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan']);
-    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 }; headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; headerRow.height = 24;
-    headerRow.eachCell(cell => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF071E49' } }; });
-    const colWidths = [6, Math.min(44, Math.max(24, maxNameLen + 4)), 26, 24, 22, 12, 12, 12, 17, 24, 20, 15, 22];
-    colWidths.forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    headerRow.font = { bold: true, color: { argb: 'FFFFFFFF' }, size: 10 }; headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; headerRow.height = 26;
+    headerRow.eachCell(cell => { cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF0F3473' } }; cell.border = thinBorder; });
+    [6, Math.min(44, Math.max(24, maxNameLen + 4)), 26, 24, 22, 12, 12, 12, 15, 24, 20, 15, 22].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
     resolvedRows.forEach((r, idx) => {
-      const rowNum = idx + 4, row = ws.addRow([r[0], r[1], r[2], stripShiftTimeLabel(r[3]), r[4], r[5], r[6], r[7], '', r[9] || '-', r[10] || '-', r[11] || 'Belum Hadir', r[12] || '']);
-      row.height = 68;
+      const rowNum = idx + 4, statusVal = r[11] || 'Belum Hadir';
+      const row = ws.addRow([r[0], r[1], r[2], stripShiftTimeLabel(r[3]), r[4], r[5], r[6], r[7], '', r[9] || '-', r[10] || '-', statusVal, r[12] || '']);
+      row.height = 72;
+      const fillArgb = statusVal === 'Tepat Waktu' ? 'FFE6F4EC' : statusVal === 'Terlambat' ? 'FFFDECEA' : 'FFFFFFFF';
+      const textArgb = statusVal === 'Tepat Waktu' ? 'FF1B7A43' : statusVal === 'Terlambat' ? 'FFC62828' : 'FF0F1D35';
+      row.eachCell((cell, ci) => {
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: fillArgb } };
+        cell.border = thinBorder;
+        cell.font = { size: 9.5, bold: ci === 2 || ci === 12, color: { argb: ci === 12 ? textArgb : 'FF0F1D35' } };
+        cell.alignment = { horizontal: (ci === 2 || ci === 3 || ci === 10 || ci === 13) ? 'left' : 'center', vertical: 'middle', wrapText: true };
+      });
       if (typeof r[8] === 'string' && r[8].startsWith('data:image/jpeg;base64,')) {
         const imageId = wb.addImage({ base64: r[8].split(',')[1], extension: 'jpeg' });
-        ws.addImage(imageId, { tl: { col: 8.2, row: rowNum - 0.9 }, ext: { width: 54, height: 72 }, editAs: 'oneCell' });
+        ws.addImage(imageId, { tl: { col: 8.15, row: rowNum - 0.9 }, ext: { width: 54, height: 72 }, editAs: 'oneCell' });
       }
     });
+    const sigRowIdx = resolvedRows.length + 5;
+    ws.mergeCells(`B${sigRowIdx}:D${sigRowIdx}`); ws.getCell(`B${sigRowIdx}`).value = 'Diperiksa oleh,'; ws.getCell(`B${sigRowIdx}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`B${sigRowIdx + 1}:D${sigRowIdx + 1}`); ws.getCell(`B${sigRowIdx + 1}`).value = 'Akuntansi SPPG'; ws.getCell(`B${sigRowIdx + 1}`).font = { bold: true }; ws.getCell(`B${sigRowIdx + 1}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`B${sigRowIdx + 4}:D${sigRowIdx + 4}`); ws.getCell(`B${sigRowIdx + 4}`).value = 'SPPG Pandeglang Majasari Saruni 2'; ws.getCell(`B${sigRowIdx + 4}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`K${sigRowIdx}:M${sigRowIdx}`); ws.getCell(`K${sigRowIdx}`).value = `Pandeglang, ${tanggal}`; ws.getCell(`K${sigRowIdx}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`K${sigRowIdx + 1}:M${sigRowIdx + 1}`); ws.getCell(`K${sigRowIdx + 1}`).value = 'Mengetahui, Ketua SPPG'; ws.getCell(`K${sigRowIdx + 1}`).font = { bold: true }; ws.getCell(`K${sigRowIdx + 1}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`K${sigRowIdx + 4}:M${sigRowIdx + 4}`); ws.getCell(`K${sigRowIdx + 4}`).value = 'SPPG Pandeglang Majasari Saruni 2'; ws.getCell(`K${sigRowIdx + 4}`).alignment = { horizontal: 'center' };
     const buffer = await wb.xlsx.writeBuffer();
-    downloadBlob(buffer, `rekap_absensi_${cfg.paperKey.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    downloadBlob(buffer, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     showToast(`Excel .XLSX (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
+
   function exportCSV(cfg = getExportPaperConfig(), rows = buildRows()) {
-    const { tanggal, jam } = getWIBParts(), header = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
+    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows);
+    const header = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().replace(/"/g, '""');
-    const csv = '\uFEFF' + [`"REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`, `"# ${clean(tanggal)} ${clean(jam)} WIB"`, header, ...rows.map(r => { const c = [...r]; c[3] = stripShiftTimeLabel(c[3]); return c; })].map(r => Array.isArray(r) ? r.map(v => `"${clean(v)}"`).join(',') : r).join('\r\n');
-    downloadBlob(csv, `rekap_absensi_${cfg.paperKey.toLowerCase()}.csv`, 'text/csv;charset=utf-8;');
+    const csv = '\uFEFF' + [
+      `"LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`,
+      `"Dicetak: ${clean(tanggal)} ${clean(jam)} WIB | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}"`,
+      header.map(v => `"${clean(v)}"`).join(','),
+      ...rows.map(r => { const c = [...r]; c[3] = stripShiftTimeLabel(c[3]); return c.map(v => `"${clean(v)}"`).join(','); })
+    ].join('\r\n');
+    downloadBlob(csv, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.csv`, 'text/csv;charset=utf-8;');
     showToast(`CSV (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
+
   function exportExcelXLS(cfg = getExportPaperConfig(), rows = buildRows()) {
-    const { tanggal, jam } = getWIBParts(), { weights: colPercents } = getDynamicColumnWeights(rows), headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (3:4)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
-    const rowsHtml = rows.map(r => `<tr style="height:54px;">${[r[0], r[1], r[2], stripShiftTimeLabel(r[3]), r[4], r[5], r[6], r[7], formatExcelPhotoCell(r[8]), r[9], r[10], r[11], r[12]].map((c, ci) => `<td style="border:1px solid #b5c3d6;text-align:center;">${ci === 8 ? c : escapeHtml(c)}</td>`).join('')}</tr>`).join('');
-    downloadBlob(`\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"></head><body><table><colgroup>${colPercents.map(p => `<col style="width:${p.toFixed(2)}%;">`).join('')}</colgroup><tr><td colspan="13" style="background:#071e49;color:#fff;text-align:center;font-weight:bold;">REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2 (${escapeHtml(tanggal)} ${escapeHtml(jam)} WIB)</td></tr><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${rowsHtml}</table></body></html>`, `rekap_absensi_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
+    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows), { weights: colPercents } = getDynamicColumnWeights(rows);
+    const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (3:4)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
+    const rowsHtml = rows.map(r => {
+      const bg = r[11] === 'Tepat Waktu' ? '#e6f4ec' : r[11] === 'Terlambat' ? '#fdecea' : '#ffffff';
+      const fg = r[11] === 'Tepat Waktu' ? '#1b7a43' : r[11] === 'Terlambat' ? '#c62828' : '#0f1d35';
+      const vals = [r[0], r[1], r[2], stripShiftTimeLabel(r[3]), r[4], r[5], r[6], r[7], formatExcelPhotoCell(r[8]), r[9], r[10], r[11], r[12]];
+      return `<tr style="height:62px;background:${bg};">${vals.map((c, ci) => `<td style="border:1px solid #b5c3d6;padding:6px;vertical-align:middle;text-align:${(ci === 1 || ci === 2 || ci === 9 || ci === 12) ? 'left' : 'center'};color:${ci === 11 ? fg : '#0f1d35'};font-weight:${(ci === 1 || ci === 11) ? '700' : '400'};">${ci === 8 ? c : escapeHtml(c)}</td>`).join('')}</tr>`;
+    }).join('');
+    const html = `\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:'Segoe UI',Arial,sans-serif;font-size:10pt;}th{background:#0f3473;color:#ffffff;border:1px solid #071e49;padding:8px;}</style></head><body><table><colgroup>${colPercents.map(p => `<col style="width:${p.toFixed(2)}%;">`).join('')}</colgroup><tr><td colspan="13" style="background:#071e49;color:#ffffff;text-align:center;font-weight:bold;padding:10px;font-size:12pt;">LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr><tr><td colspan="13" style="background:#fdf6e4;color:#071e49;text-align:center;font-weight:bold;padding:6px;">Dicetak: ${escapeHtml(tanggal)} ${escapeHtml(jam)} WIB | Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}</td></tr><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>${rowsHtml}<tr><td colspan="13" style="border:none;height:18px;"></td></tr><tr><td colspan="4" style="border:none;text-align:center;">Diperiksa oleh,<br><b>Akuntansi SPPG</b><br><br><br>SPPG Pandeglang Majasari Saruni 2</td><td colspan="5" style="border:none;"></td><td colspan="4" style="border:none;text-align:center;">Pandeglang, ${escapeHtml(tanggal)}<br><b>Mengetahui, Ketua SPPG</b><br><br><br>SPPG Pandeglang Majasari Saruni 2</td></tr></table></body></html>`;
+    downloadBlob(html, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
     showToast(`XLS (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
-  const pdfEscape = v => String(v ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
-  function buildPDFBlob(rows, meta, cfg) {
-    const pageW = cfg.wPt, pageH = cfg.hPt, margin = 16, tableW = pageW - margin * 2, enc = new TextEncoder(), parts = [], offsets = [0];
-    let byteLen = 0;
-    const ops = ['0.03 0.12 0.29 rg', `${margin} ${pageH - 50} ${tableW} 32 re f`, '1 1 1 rg', 'BT', '/F2 10.5 Tf', `${margin + 12} ${pageH - 38} Td`, `(${pdfEscape('REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2')}) Tj`, 'ET', '0.08 0.14 0.24 rg', 'BT', '/F1 8 Tf', `${margin} ${pageH - 64} Td`, `(${pdfEscape(`${meta.tanggal} | ${meta.jam} WIB | Total:${meta.total} Tepat:${meta.ok} Telat:${meta.late} Belum:${meta.wait}`)}) Tj`, 'ET'];
-    let y = pageH - 86;
-    rows.slice(0, 28).forEach((r, idx) => {
-      if (y < 36) return;
-      ops.push('BT', '/F1 7.5 Tf', `${margin} ${y} Td`, `(${pdfEscape(`${idx + 1}. ${r[1]} | ${r[3]} | Masuk:${r[5]} | Pulang:${r[6]} | ${r[11]}`)}) Tj`, 'ET');
-      y -= 16;
-    });
-    const cBytes = enc.encode(ops.join('\n'));
-    const pushChunk = ch => { const b = typeof ch === 'string' ? enc.encode(ch) : ch; parts.push(b); byteLen += b.length; };
-    const pushObj = (id, body) => { offsets[id] = byteLen; pushChunk(`${id} 0 obj\n`); pushChunk(body); pushChunk('\nendobj\n'); };
-    pushChunk('%PDF-1.4\n');
-    pushObj(1, enc.encode('<< /Type /Catalog /Pages 2 0 R >>'));
-    pushObj(2, enc.encode('<< /Type /Pages /Kids [5 0 R] /Count 1 >>'));
-    pushObj(3, enc.encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'));
-    pushObj(4, enc.encode('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>'));
-    pushObj(5, enc.encode(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW.toFixed(1)} ${pageH.toFixed(1)}] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>`));
-    pushObj(6, `<< /Length ${cBytes.length} >>\nstream\n${ops.join('\n')}\nendstream`);
-    const xrefPos = byteLen;
-    let xref = 'xref\n0 7\n0000000000 65535 f \n';
-    for (let i = 1; i <= 6; i++) xref += `${String(offsets[i] || 0).padStart(10, '0')} 00000 n \n`;
-    pushChunk(`${xref}trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
-    return new Blob(parts, { type: 'application/pdf' });
-  }
-  function exportPDF(cfg = getExportPaperConfig(), rows = buildRows()) {
-    const { tanggal, jam } = getWIBParts();
-    const blob = buildPDFBlob(rows, { tanggal, jam, total: $('statTotal').textContent, ok: $('statOk').textContent, late: $('statLate').textContent, wait: $('statWait').textContent }, cfg);
-    downloadBlob(blob, `rekap_absensi_${cfg.paperKey.toLowerCase()}.pdf`, 'application/pdf');
-    showToast(`PDF (${cfg.paperLabel}) berhasil diunduh.`, "success");
-  }
+
   function downloadBlob(content, filename, mime) {
     const url = URL.createObjectURL(new Blob([content], { type: mime }));
     Object.assign(document.createElement('a'), { href: url, download: filename }).click();
