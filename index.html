@@ -1724,6 +1724,7 @@
     const users = getUsers(); applySchedulesToUsers(users); saveUsers(users, { skipBroadcast: true });
     if (isAdminAuthenticated && !$('adminDashboard').classList.contains('hidden')) renderAdminTable();
     if (currentUserId && !$('userDashboard').classList.contains('hidden')) renderUserDashboard();
+    if (!$('modalJadwalDivisi').classList.contains('hidden')) bukaModalJadwalDivisi();
     updateLoginLockUI(); updateUserDashLockUI(); broadcastSync('schedules_updated');
     pushMetaToCloud({ schedules: DIVISION_SCHEDULES, deletedDivisions: deletedList, orderSlots: mergedSlots });
   }
@@ -2283,8 +2284,8 @@
         no: r[0] ?? idx + 1,
         nama: r[1] || '-',
         email: r[2] || '-',
-        div: String(r[3] || '-'),
-        jadwal: String(r[4] || '-'),
+        div: String(r[3] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n'),
+        jadwal: String(r[4] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n'),
         masuk: r[5] || '00:00:00',
         pulang: r[6] || '00:00:00',
         durasi: r[7] || '00:00:00',
@@ -2480,7 +2481,7 @@
       { key: 'dur',        label: 'Durasi',       w: 52,  align: 'c', wrap: 10 },
       { key: 'foto',       label: 'Foto 3:4',     w: 48,  align: 'c', wrap: 6 },
       { key: 'lok',        label: 'Area & GPS',   w: 112, align: 'c', wrap: 23 },
-      { key: 'keterangan', label: 'Keterangan',   w: 108, align: 'l', wrap: 22 }
+      { key: 'keterangan', label: 'Keterangan',   w: 108, align: 'c', wrap: 22 }
     ];
     const sumW = colDefs.reduce((a, c) => a + c.w, 0);
     const cols = colDefs.map(c => ({ ...c, w: (c.w / sumW) * tableW }));
@@ -2499,10 +2500,10 @@
       ops.push('0 0 0 RG', '0.75 w', `${margin} ${pageH - 58} ${tableW} 38 re S`);
       ops.push('0 0 0 rg', 'BT', '/F2 10.5 Tf', `${margin + 12} ${pageH - 37} Td`, `(${pdfEscape('LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2')}) Tj`, 'ET');
       ops.push('BT', '/F1 8 Tf', `${margin + 12} ${pageH - 51} Td`, `(${pdfEscape(`Dicetak: ${meta.tanggal} | ${meta.jam} WIB  |  Kertas: ${cfg.paperLabel} (${cfg.orientation})`)}) Tj`, 'ET');
-      ops.push('0.6 w', `${margin} ${pageH - 82} ${tableW} 20 re S`);
-      ops.push('BT', '/F2 8 Tf', `${margin + 10} ${pageH - 69} Td`, `(${pdfEscape(`Total Database: ${meta.total}   |   Tepat Waktu: ${meta.ok}   |   Terlambat: ${meta.late}   |   Belum Hadir: ${meta.wait}`)}) Tj`, 'ET');
+      ops.push('0.6 w', `${margin} ${pageH - 84} ${tableW} 22 re S`);
+      ops.push('BT', '/F2 8 Tf', `${margin + 10} ${pageH - 77} Td`, `(${pdfEscape(`Total Database: ${meta.total}   |   Tepat Waktu: ${meta.ok}   |   Terlambat: ${meta.late}   |   Belum Hadir: ${meta.wait}`)}) Tj`, 'ET');
 
-      const hy = pageH - 110, hh = 24;
+      const hy = pageH - 112, hh = 24;
       ops.push('0.75 w', `${margin} ${hy} ${tableW} ${hh} re S`);
       let x = margin;
       for (const c of cols) {
@@ -2545,8 +2546,8 @@
         no: String(r[0] ?? idx + 1),
         nama: wrapPdfText(r[1], 25),
         email: wrapPdfText(r[2], 27),
-        div: wrapPdfText(r[3], 16),
-        jadwal: wrapPdfText(r[4], 17),
+        div: String(r[3] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
+        jadwal: String(r[4] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
         masuk: [String(r[5] || '00:00:00')],
         pulang: [String(r[6] || '00:00:00')],
         dur: [String(r[7] || '00:00:00')],
@@ -2577,14 +2578,17 @@
           } else curOps.push('0 0 0 rg', 'BT', '/F1 7.4 Tf', `${(x + c.w / 2 - 3).toFixed(1)} ${(y + item.rowH / 2 - 3).toFixed(1)} Td`, '(-) Tj', 'ET');
         } else {
           const lines = Array.isArray(item.cells[c.key]) ? item.cells[c.key] : [item.cells[c.key]];
-          const blockH = lines.length * lineStep;
-          const startY = y + item.rowH - Math.max(11.5, (item.rowH - blockH) / 2 + 7.2);
+          const fontSize = 7.4;
+          const blockH = (lines.length - 1) * lineStep + fontSize;
+          const startY = y + (item.rowH + blockH) / 2 - fontSize * 0.85;
           curOps.push('0 0 0 rg');
           lines.forEach((ln, li) => {
             const ly = startY - li * lineStep;
-            const estW = ln.length * 3.7;
-            const tx = c.align === 'l' ? x + 6 : x + Math.max(3, (c.w - estW) / 2);
-            curOps.push('BT', `${c.key === 'nama' ? '/F2' : '/F1'} 7.4 Tf`, `${tx.toFixed(1)} ${ly.toFixed(1)} Td`, `(${pdfEscape(ln)}) Tj`, 'ET');
+            const isBold = c.key === 'nama' || (c.key === 'div' && li === 0) || (c.key === 'jadwal' && li === 0);
+            const charW = isBold ? fontSize * 0.50 : fontSize * 0.45;
+            const estW = ln.length * charW;
+            const tx = c.align === 'l' ? x + 6 : x + (c.w - estW) / 2;
+            curOps.push('BT', `${isBold ? '/F2' : '/F1'} ${fontSize} Tf`, `${tx.toFixed(1)} ${ly.toFixed(1)} Td`, `(${pdfEscape(ln)}) Tj`, 'ET');
           });
         }
         x += c.w;
@@ -2643,7 +2647,7 @@
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Laporan_Kehadiran', { pageSetup: { paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)), orientation: cfg.isLandscape ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0 } });
     const thinBorder = { top: { style: 'thin', color: { argb: 'FF000000' } }, bottom: { style: 'thin', color: { argb: 'FF000000' } }, left: { style: 'thin', color: { argb: 'FF000000' } }, right: { style: 'thin', color: { argb: 'FF000000' } } };
     ws.mergeCells('A1:K1'); ws.getCell('A1').value = 'LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2'; ws.getCell('A1').font = { bold: true, size: 12, color: { argb: 'FF000000' } }; ws.getCell('A1').alignment = { horizontal: 'left', vertical: 'middle' }; ws.getCell('A1').border = thinBorder; ws.getRow(1).height = 26;
-    ws.mergeCells('A2:K2'); ws.getCell('A2').value = `Dicetak: ${tanggal} | ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}`; ws.getCell('A2').font = { size: 9, color: { argb: 'FF000000' } }; ws.getCell('A2').alignment = { horizontal: 'left', vertical: 'middle' }; ws.getCell('A2').border = thinBorder; ws.getRow(2).height = 20;
+    ws.mergeCells('A2:K2'); ws.getCell('A2').value = `Dicetak: ${tanggal} | ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}`; ws.getCell('A2').font = { size: 9, color: { argb: 'FF000000' } }; ws.getCell('A2').alignment = { horizontal: 'left', vertical: 'bottom', indent: 1 }; ws.getCell('A2').border = thinBorder; ws.getRow(2).height = 26;
     const headerRow = ws.addRow(['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jadwal', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Keterangan']);
     headerRow.font = { bold: true, size: 9.5, color: { argb: 'FF000000' } }; headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; headerRow.height = 24;
     headerRow.eachCell(cell => { cell.border = thinBorder; });
@@ -2655,7 +2659,7 @@
       row.eachCell((cell, ci) => {
         cell.border = thinBorder;
         cell.font = { size: 9, bold: ci === 2, color: { argb: 'FF000000' } };
-        cell.alignment = { horizontal: (ci === 2 || ci === 3 || ci === 11) ? 'left' : 'center', vertical: 'middle', wrapText: true };
+        cell.alignment = { horizontal: (ci === 2 || ci === 3) ? 'left' : 'center', vertical: 'middle', wrapText: true };
       });
       if (typeof it.foto === 'string' && it.foto.startsWith('data:image/jpeg;base64,')) {
         const imageId = wb.addImage({ base64: it.foto.split(',')[1], extension: 'jpeg' });
@@ -2727,22 +2731,22 @@
       const jadwalHtml = escapeHtml(it.jadwal).replace(/\n/g, '<br>');
       const areaHtml = escapeHtml(it.areaGps).replace(/\n/g, '<br>');
       return `<tr style="height:60px;background:#ffffff;">
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;font-weight:700;">${escapeHtml(it.no)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:left;color:#000000;font-weight:700;">${escapeHtml(it.nama)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:left;color:#000000;">${escapeHtml(it.email)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${divHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${jadwalHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.masuk)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.pulang)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.durasi)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${fotoHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${areaHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:left;color:#000000;">${escapeHtml(it.keterangan)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;font-weight:700;">${escapeHtml(it.no)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:left;vertical-align:middle;color:#000000;font-weight:700;">${escapeHtml(it.nama)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:left;vertical-align:middle;color:#000000;">${escapeHtml(it.email)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;line-height:1.25;color:#000000;">${divHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;line-height:1.25;color:#000000;">${jadwalHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.masuk)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.pulang)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.durasi)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${fotoHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${areaHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.keterangan)}</td>
       </tr>`;
     }).join('');
     const html = `\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:'Segoe UI',Arial,sans-serif;font-size:9.5pt;background:#ffffff;color:#000000;}th{background:#ffffff;color:#000000;border:1px solid #000000;padding:6px;}</style></head><body><table>
       <tr><td colspan="11" style="background:#ffffff;color:#000000;border:1px solid #000000;font-weight:bold;padding:8px;font-size:11.5pt;">LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr>
-      <tr><td colspan="11" style="background:#ffffff;color:#000000;border:1px solid #000000;padding:5px;font-size:9pt;">Dicetak: ${escapeHtml(tanggal)} | ${escapeHtml(jam)} WIB | Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}</td></tr>
+      <tr><td colspan="11" style="background:#ffffff;color:#000000;border:1px solid #000000;height:28px;vertical-align:bottom;padding:12px 6px 4px 6px;font-size:9pt;">Dicetak: ${escapeHtml(tanggal)} | ${escapeHtml(jam)} WIB | Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}</td></tr>
       <tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
       ${rowsHtml}
       <tr><td colspan="11" style="border:none;height:24px;"></td></tr>
