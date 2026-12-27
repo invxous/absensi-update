@@ -328,7 +328,6 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* Global Loading Overlay (60% transparan penuh layar, spinner & teks tetap bawaan) */
     .loading-backdrop {
       position: fixed;
       inset: 0;
@@ -466,8 +465,8 @@
     <div id="securityShiftPanel" class="security-shift-box hidden">
       <label for="securityShiftSelect">Shift Keamanan (12 Jam - Tersinkronisasi)</label>
       <select id="securityShiftSelect">
-        <option value="PAGI|08:00">Shift Pagi ( 08:00 WIB )</option>
-        <option value="MALAM|20:00">Shift Malam ( 20:00 WIB )</option>
+        <option value="PAGI|08:00">Shift Pagi</option>
+        <option value="MALAM|20:00">Shift Malam</option>
       </select>
       <button id="btnSimpanShiftKeamanan" class="btn-outline btn-sm" style="width:100%;" type="button" onclick="simpanShiftKeamanan()">Simpan Shift Hari Ini</button>
       <div id="securitySyncNote" class="security-sync-note" style="margin-top:8px;"></div>
@@ -939,15 +938,23 @@
     return String(str || '').replace(/\b(Divisi\s+)?Distribusi\b/gi, 'Driver');
   }
 
-  function formatShiftLabelDisplay(name, start, workHours, isSecurity, securityShiftCode, customSchedule) {
-    const cleanName = replaceDistribusiText(name || '').trim();
-    const cleanStart = String(start || '08:00').trim();
-    if (customSchedule) return `${cleanName} ( ${cleanStart} WIB )`;
+  function stripShiftTimeLabel(str) {
+    return replaceDistribusiText(String(str || ''))
+      .replace(/\s*\(\s*[^)]*\bWIB\b[^)]*\)\s*/gi, ' ')
+      .replace(/\s*\(\s*\d{1,2}:\d{2}(?::\d{2})?\s*-\s*\d+\s*Jam\s*\)\s*/gi, ' ')
+      .replace(/\s*-\s*$/g, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim();
+  }
+
+  function formatShiftLabelDisplay(name, isSecurity, securityShiftCode) {
+    const cleanName = stripShiftTimeLabel(name || '');
     if (isSecurity) {
       const shiftWord = securityShiftCode === 'MALAM' ? 'Malam' : 'Pagi';
-      return `${cleanName} - Shift ${shiftWord} ( ${cleanStart} WIB )`;
+      if (/\bshift\s+(pagi|malam)\b/i.test(cleanName)) return cleanName;
+      return `${cleanName} - Shift ${shiftWord}`;
     }
-    return `${cleanName} ( ${cleanStart} WIB )`;
+    return cleanName;
   }
 
   const DEFAULT_DIVISION_SCHEDULES = {
@@ -1223,14 +1230,14 @@
       if (hasSavedSource && !isMandatoryNew && !Object.prototype.hasOwnProperty.call(source, k)) continue;
       const ov = source?.[k] || {};
       const rawName = k === 'DISTRIBUSI' ? 'Driver' : (ov.name || def.name || k);
-      const name = replaceDistribusiText(rawName).trim() || def.name;
+      const name = stripShiftTimeLabel(rawName) || def.name;
       const start = normalizeTimeHHMM(ov.start) || def.start;
       const isSecurity = typeof ov.isSecurity === 'boolean' ? ov.isSecurity : def.isSecurity;
       const nightStart = isSecurity ? (normalizeTimeHHMM(ov.nightStart) || def.nightStart || '20:00') : undefined;
       const hrs = Number(ov.workHours);
       const workHours = (Number.isFinite(hrs) && hrs >= 1 && hrs <= 24) ? hrs : def.workHours;
       const isCustom = typeof ov.isCustom === 'boolean' ? ov.isCustom : false;
-      const label = formatShiftLabelDisplay(name, start, workHours, isSecurity, 'PAGI', false);
+      const label = formatShiftLabelDisplay(name, isSecurity, 'PAGI');
       out[k] = { name, label, start, ...(isSecurity ? { nightStart } : {}), workHours, isSecurity, isCustom };
     }
 
@@ -1238,13 +1245,13 @@
       for (const [k, ov] of Object.entries(source)) {
         const code = normalizeDivisionCode(k);
         if (!code || out[code] || deletedSet.has(code) || !ov || typeof ov !== 'object') continue;
-        const name = replaceDistribusiText(ov.name || code).trim() || code;
+        const name = stripShiftTimeLabel(ov.name || code) || code;
         const isSecurity = Boolean(ov.isSecurity);
         const start = normalizeTimeHHMM(ov.start) || '08:00';
         const nightStart = isSecurity ? (normalizeTimeHHMM(ov.nightStart) || '20:00') : undefined;
         const hrs = Number(ov.workHours);
         const workHours = (Number.isFinite(hrs) && hrs >= 1 && hrs <= 24) ? hrs : 8;
-        const label = formatShiftLabelDisplay(name, start, workHours, isSecurity, 'PAGI', false);
+        const label = formatShiftLabelDisplay(name, isSecurity, 'PAGI');
         out[code] = { name, label, start, ...(isSecurity ? { nightStart } : {}), workHours, isSecurity, isCustom: true };
       }
     }
@@ -1286,8 +1293,8 @@
     const users = getUsers();
     let userChanged = false;
     users.forEach(u => {
-      const nextDiv = replaceDistribusiText(u.divisi || '');
-      const nextLabel = replaceDistribusiText(u.shiftLabel || '');
+      const nextDiv = stripShiftTimeLabel(u.divisi || '');
+      const nextLabel = stripShiftTimeLabel(u.shiftLabel || '');
       if (nextDiv !== (u.divisi || '')) { u.divisi = nextDiv; userChanged = true; }
       if (nextLabel !== (u.shiftLabel || '')) { u.shiftLabel = nextLabel; userChanged = true; }
     });
@@ -1499,8 +1506,8 @@
       if (Array.isArray(data.users) && (data.users.length > 0 || !safeStorageGet(USERS_STORAGE_KEY))) {
         const normalizedUsers = data.users.map(u => ({
           ...u,
-          divisi: replaceDistribusiText(u.divisi || ''),
-          shiftLabel: replaceDistribusiText(u.shiftLabel || '')
+          divisi: stripShiftTimeLabel(u.divisi || ''),
+          shiftLabel: stripShiftTimeLabel(u.shiftLabel || '')
         }));
         const nextUsersJson = JSON.stringify(normalizedUsers);
         if (safeStorageGet(USERS_STORAGE_KEY, '[]') !== nextUsersJson) {
@@ -1599,7 +1606,7 @@
   }
 
   function resolveDivisionFromInput(rawInput) {
-    const trimmed = replaceDistribusiText(String(rawInput || '').trim());
+    const trimmed = stripShiftTimeLabel(String(rawInput || '').trim());
     if (!trimmed) return null;
     const code = normalizeDivisionCode(trimmed);
     if (DIVISION_SCHEDULES[code]) return code;
@@ -1616,9 +1623,9 @@
     if (!sel || sel.options.length < 2) return;
     const sec = DIVISION_SCHEDULES.KEAMANAN || Object.values(DIVISION_SCHEDULES).find(d => d.isSecurity) || DEFAULT_DIVISION_SCHEDULES.KEAMANAN;
     sel.options[0].value = `PAGI|${sec.start}`;
-    sel.options[0].textContent = `Shift Pagi ( ${sec.start} WIB )`;
+    sel.options[0].textContent = "Shift Pagi";
     sel.options[1].value = `MALAM|${sec.nightStart || '20:00'}`;
-    sel.options[1].textContent = `Shift Malam ( ${sec.nightStart || '20:00'} WIB )`;
+    sel.options[1].textContent = "Shift Malam";
   }
 
   function applySchedulesToUsers(users) {
@@ -1633,7 +1640,7 @@
       const hasCustom = Boolean(u.customSchedule && normalizeTimeHHMM(u.shiftStart));
       const start = hasCustom ? normalizeTimeHHMM(u.shiftStart) : divStart;
       const hrs = hasCustom ? (Number(u.workHours) || def.workHours) : def.workHours;
-      const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, hasCustom);
+      const label = formatShiftLabelDisplay(def.name, isSec, secShift);
       if (u.divisionCode !== code || u.divisi !== def.name || u.shiftStart !== start || u.workHours !== hrs || u.shiftLabel !== label) {
         u.divisionCode = code; u.divisi = def.name; u.shiftStart = start; u.workHours = hrs; u.shiftLabel = label; changed = true;
       }
@@ -1655,7 +1662,7 @@
 
   function simpanDivisiBaru() {
     if (!isAdminAuthenticated) return showToast("Hanya admin yang dapat menambah divisi baru.");
-    const name = replaceDistribusiText($('newDivName').value.trim());
+    const name = stripShiftTimeLabel($('newDivName').value.trim());
     const start = normalizeTimeHHMM($('newDivStart').value);
     const workHours = Number($('newDivHours').value);
     const isSecurity = $('newDivTwoShift').checked;
@@ -1858,7 +1865,7 @@
     const divStart = isSec ? (secShift === 'MALAM' ? (def.nightStart || '20:00') : def.start) : def.start;
     const start = useCustom ? customStart : divStart;
     const hrs = useCustom ? customHours : def.workHours;
-    const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, useCustom);
+    const label = formatShiftLabelDisplay(def.name, isSec, secShift);
     const statusManual = statusInput !== 'AUTO';
     const computedStatus = statusManual ? statusInput : (masuk ? hitungStatusMasuk(masuk, start) : 'Belum Hadir');
 
@@ -1887,12 +1894,12 @@
 
     const selDiv = $('editFullDiv');
     selDiv.innerHTML = Object.entries(DIVISION_SCHEDULES)
-      .map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(formatShiftLabelDisplay(v.name, v.start, v.workHours, v.isSecurity, 'PAGI', false))}</option>`)
+      .map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(formatShiftLabelDisplay(v.name, v.isSecurity, 'PAGI'))}</option>`)
       .join('');
 
     const selSec = $('editFullSec');
-    selSec.options[0].textContent = `Shift Pagi ( ${secDef.start} WIB )`;
-    selSec.options[1].textContent = `Shift Malam ( ${secDef.nightStart || '20:00'} WIB )`;
+    selSec.options[0].textContent = "Shift Pagi";
+    selSec.options[1].textContent = "Shift Malam";
     selSec.value = sched.code === 'MALAM' ? 'MALAM' : 'PAGI';
     toggleFullEditSec();
 
@@ -1975,7 +1982,7 @@
     const divStart = isSec ? (secShift === 'MALAM' ? (def.nightStart || '20:00') : def.start) : def.start;
     const start = useCustom ? customStart : divStart;
     const hrs = useCustom ? customHours : def.workHours;
-    const label = formatShiftLabelDisplay(def.name, start, hrs, isSec, secShift, useCustom);
+    const label = formatShiftLabelDisplay(def.name, isSec, secShift);
     const statusInput = $('editFullStatus').value, statusManual = statusInput !== 'AUTO';
     const computedStatus = statusManual ? statusInput : (masuk ? hitungStatusMasuk(masuk, start) : 'Belum Hadir');
     const nextFoto = pendingFullFotoData !== undefined ? pendingFullFotoData : users[idx].fotoMasuk;
@@ -2106,15 +2113,15 @@
     if (u.customSchedule && normalizeTimeHHMM(u.shiftStart)) {
       const start = normalizeTimeHHMM(u.shiftStart);
       const hrs = Number(u.workHours) || def.workHours;
-      return { code, name: def.name, start, workHours: hrs, isSecurity: false, isCustomSchedule: true, label: formatShiftLabelDisplay(def.name, start, hrs, false, null, true) };
+      return { code, name: def.name, start, workHours: hrs, isSecurity: false, isCustomSchedule: true, label: formatShiftLabelDisplay(def.name, false, null) };
     }
     if (def.isSecurity) {
       const nightStart = def.nightStart || '20:00';
       const malam = u.securityShift === 'MALAM' || u.shiftStart === nightStart;
       const start = malam ? nightStart : def.start;
-      return { code: malam ? 'MALAM' : 'PAGI', start, workHours: def.workHours, isSecurity: true, label: formatShiftLabelDisplay(def.name, start, def.workHours, true, malam ? 'MALAM' : 'PAGI', false) };
+      return { code: malam ? 'MALAM' : 'PAGI', start, workHours: def.workHours, isSecurity: true, label: formatShiftLabelDisplay(def.name, true, malam ? 'MALAM' : 'PAGI') };
     }
-    return { code, ...def, label: formatShiftLabelDisplay(def.name, def.start, def.workHours, false, null, false) };
+    return { code, ...def, label: formatShiftLabelDisplay(def.name, false, null) };
   }
 
   function getCleanDivisionName(u) {
@@ -2129,7 +2136,7 @@
     const activeCode = detectDivision(activeSec), secDef = DIVISION_SCHEDULES[activeCode];
     const oppositeCode = getSchedule(activeSec).code === 'PAGI' ? 'MALAM' : 'PAGI';
     const oppositeStart = oppositeCode === 'MALAM' ? (secDef.nightStart || '20:00') : secDef.start;
-    const oppositeLabel = formatShiftLabelDisplay(secDef.name, oppositeStart, secDef.workHours, true, oppositeCode, false);
+    const oppositeLabel = formatShiftLabelDisplay(secDef.name, true, oppositeCode);
     users.forEach(u => {
       if (u.id !== activeSec.id && detectDivision(u) === activeCode && !u.masuk && !u.customSchedule) {
         u.securityShift = oppositeCode; u.shiftStart = oppositeStart; u.workHours = secDef.workHours; u.shiftLabel = oppositeLabel;
@@ -2274,7 +2281,7 @@
     const def = DIVISION_SCHEDULES[code] || DIVISION_SCHEDULES[getFallbackDivisionCode(null)] || DEFAULT_DIVISION_SCHEDULES.KETUA;
     const users = getUsers();
     if (users.some(u => String(u.email || '').trim().toLowerCase() === email)) return showToast("E-mail sudah terdaftar.");
-    const label = formatShiftLabelDisplay(def.name, def.start, def.workHours, def.isSecurity, 'PAGI', false);
+    const label = formatShiftLabelDisplay(def.name, def.isSecurity, 'PAGI');
     users.push({ id: 'rel_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), nama, email, divisionCode: code, divisi: def.name, shiftLabel: label, shiftStart: def.start, workHours: def.workHours, customSchedule: false, securityShift: def.isSecurity ? 'PAGI' : null, masuk: null, pulang: null, status: 'Belum Hadir', statusManual: false, fotoMasuk: null, lokasiMasuk: null, areaLokasiMasuk: null, catatan: '' });
     if (!saveUsers(users)) return;
     const curSlots = getOrderSlots12();
@@ -2337,7 +2344,7 @@
     users[idx].shiftLabel = getSchedule(users[idx]).label;
     if (users[idx].masuk && !users[idx].statusManual) users[idx].status = hitungStatusMasuk(users[idx].masuk, start);
     saveUsers(users); renderUserDashboard();
-    showToast(`Shift diperbarui ke ${code === 'MALAM' ? 'Malam' : 'Pagi'} (${start} WIB).`);
+    showToast(`Shift diperbarui ke ${code === 'MALAM' ? 'Malam' : 'Pagi'}.`);
   }
 
   function absenPulangUser() {
@@ -2383,7 +2390,7 @@
     }
 
     $('dashNama').innerHTML = `<span>${escapeHtml(user.nama)}</span>${VERIFIED_BADGE_SVG}`;
-    $('dashShift').textContent = replaceDistribusiText(sched.label || user.shiftLabel || getCleanDivisionName(user));
+    $('dashShift').textContent = stripShiftTimeLabel(sched.label || user.shiftLabel || getCleanDivisionName(user));
     $('dashMasuk').textContent = user.masuk || '00:00:00';
     $('dashPulang').textContent = user.pulang || '00:00:00';
     const durasi = (user.masuk && user.pulang) ? hitungDurasi(user.masuk, user.pulang) : '00:00:00';
@@ -2535,8 +2542,8 @@
       const fotoUrl = normalizePhotoUrl(u.fotoMasuk);
 
       const divCell = isEditing
-        ? `<div class="stack-gap"><select id="editDiv_${u.id}" class="cell-select" onchange="toggleEditSecSelect('${u.id}')">${Object.entries(DIVISION_SCHEDULES).map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(formatShiftLabelDisplay(v.name, v.start, v.workHours, v.isSecurity, 'PAGI', false))}</option>`).join('')}</select><select id="editSec_${u.id}" class="cell-select ${DIVISION_SCHEDULES[divCode]?.isSecurity ? '' : 'hidden'}"><option value="PAGI" ${sched.code === 'PAGI' ? 'selected' : ''}>Shift Pagi ( ${escapeHtml(secDef.start)} WIB )</option><option value="MALAM" ${sched.code === 'MALAM' ? 'selected' : ''}>Shift Malam ( ${escapeHtml(secDef.nightStart || '20:00')} WIB )</option></select></div>`
-        : `<div>${escapeHtml(sched.label)}</div>${u.customSchedule ? `<span class="custom-badge">JAM KUSTOM</span>` : ''}`;
+        ? `<div class="stack-gap"><select id="editDiv_${u.id}" class="cell-select" onchange="toggleEditSecSelect('${u.id}')">${Object.entries(DIVISION_SCHEDULES).map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(formatShiftLabelDisplay(v.name, v.isSecurity, 'PAGI'))}</option>`).join('')}</select><select id="editSec_${u.id}" class="cell-select ${DIVISION_SCHEDULES[divCode]?.isSecurity ? '' : 'hidden'}"><option value="PAGI" ${sched.code === 'PAGI' ? 'selected' : ''}>Shift Pagi</option><option value="MALAM" ${sched.code === 'MALAM' ? 'selected' : ''}>Shift Malam</option></select></div>`
+        : `<div>${escapeHtml(stripShiftTimeLabel(sched.label))}</div>${u.customSchedule ? `<span class="custom-badge">JAM KUSTOM</span>` : ''}`;
 
       const schedRuleCell = isEditing
         ? `<div class="cell-override-box"><label class="cell-override-check"><input type="checkbox" id="editCustomTime_${u.id}" ${u.customSchedule ? 'checked' : ''} onchange="toggleEditCustomTime('${u.id}')">Jam Kustom</label><div id="editCustomFields_${u.id}" class="cell-override-row ${u.customSchedule ? '' : 'hidden'}"><input id="editStart_${u.id}" type="time" value="${escapeHtml(normalizeTimeHHMM(u.shiftStart) || '08:00')}" title="Jam Masuk"><input id="editHours_${u.id}" type="number" min="1" max="24" value="${escapeHtml(u.workHours || 8)}" title="Durasi Jam"></div></div>`
@@ -2595,7 +2602,8 @@
 
   const buildRows = () => getSortedAdminUsers(getUsers()).map((u, i) => {
     const sched = getSchedule(u);
-    return [i + 1, u.nama, u.email, sched.label, `${sched.start} (${getRentang(sched.start)})`, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status, u.catatan || ''];
+    const cleanDivision = stripShiftTimeLabel(sched.label || u.divisi || '-');
+    return [i + 1, u.nama, u.email, cleanDivision, `${sched.start} (${getRentang(sched.start)})`, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status, u.catatan || ''];
   });
 
   function canvasToJpegDataUrl(canvas, quality = 0.74) {
@@ -2804,7 +2812,7 @@
 
     resolvedRows.forEach((r, idx) => {
       const rowNum = idx + 4;
-      const row = ws.addRow([r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], '', r[9] || '-', r[10] || '-', r[11] || 'Belum Hadir', r[12] || '']);
+      const row = ws.addRow([r[0], r[1], r[2], stripShiftTimeLabel(r[3]), r[4], r[5], r[6], r[7], '', r[9] || '-', r[10] || '-', r[11] || 'Belum Hadir', r[12] || '']);
       row.height = rowHeightPt;
       row.alignment = { vertical: 'middle', wrapText: true };
       const status = r[11];
@@ -2835,7 +2843,12 @@
     const header = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jam Masuk & Toleransi', 'Masuk', 'Pulang', 'Durasi', 'Foto Masuk (URL/Data)', 'Area Lokasi', 'Koordinat', 'Status', 'Catatan'];
     const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().replace(/"/g, '""');
     const metaLines = [`"REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`, `"# Dicetak: ${clean(tanggal)} ${clean(jam)} WIB | Kertas: ${clean(cfg.paperLabel)} (${cfg.orientation}) | Lebar Nama Auto (Max ${maxNameLen} char)"`];
-    const csv = '\uFEFF' + [...metaLines, header, ...rows].map(r => Array.isArray(r) ? r.map(v => `"${clean(v)}"`).join(',') : r).join('\r\n');
+    const normalizedRows = rows.map(r => {
+      const c = [...r];
+      c[3] = stripShiftTimeLabel(c[3]);
+      return c;
+    });
+    const csv = '\uFEFF' + [...metaLines, header, ...normalizedRows].map(r => Array.isArray(r) ? r.map(v => `"${clean(v)}"`).join(',') : r).join('\r\n');
     downloadBlob(csv, `rekap_absensi_${cfg.paperKey.toLowerCase()}.csv`, 'text/csv;charset=utf-8;');
     showToast(`CSV (${cfg.paperLabel}) berhasil diunduh.`);
   }
@@ -2849,7 +2862,7 @@
       const fotoCell = formatExcelPhotoCell(r[8]), status = r[11];
       const bg = status === 'Tepat Waktu' ? '#e6f4ec' : status === 'Terlambat' ? '#fdecea' : (idx % 2 === 0 ? '#fff' : '#f7f9fc');
       const color = status === 'Tepat Waktu' ? '#1b7a43' : status === 'Terlambat' ? '#c62828' : '#56677d';
-      const cells = [r[0], r[1], r[2], r[3], r[4], r[5], r[6], r[7], fotoCell, r[9], r[10], r[11], r[12]];
+      const cells = [r[0], r[1], r[2], stripShiftTimeLabel(r[3]), r[4], r[5], r[6], r[7], fotoCell, r[9], r[10], r[11], r[12]];
       return `<tr style="height:54px;background:${bg};">${cells.map((c, ci) => `<td style="vertical-align:middle;text-align:${(ci === 1 || ci === 2) ? 'left' : 'center'};font-size:${excelFontPt}pt;padding:3px 4px;border:1px solid #b5c3d6;${ci === 11 ? `color:${color};font-weight:bold;` : (ci === 10 ? 'font-size:8pt;' : '')}">${ci === 8 ? c : escapeHtml(c)}</td>`).join('')}</tr>`;
     }).join('');
     const pageCss = `@page{size:${cfg.paperKey === 'FOLIO' ? '215mm 330mm' : cfg.paperKey} ${cfg.orientation};margin:6mm;}`;
@@ -2892,7 +2905,7 @@
     const enc = new TextEncoder(), parts = [], offsets = [0], objDefs = [], pages = [];
     let byteLen = 0, nextId = 5, pageIdx = 0, cursor = 0;
     const prepared = rows.map(row => {
-      const wrapped = [row[0], row[1], row[2], row[3], row[4], row[5], row[6], row[7], '', row[9] || '-', row[10] || '-', row[11], row[12] || '-'].map((v, ci) => ci === 8 ? [] : wrapLines(v, cols[ci].w, 6.6, 3));
+      const wrapped = [row[0], row[1], row[2], stripShiftTimeLabel(row[3]), row[4], row[5], row[6], row[7], '', row[9] || '-', row[10] || '-', row[11], row[12] || '-'].map((v, ci) => ci === 8 ? [] : wrapLines(v, cols[ci].w, 6.6, 3));
       return { row, wrapped, h: Math.max(baseRowH, Math.max(1, ...wrapped.map(l => l.length)) * 9.0 + 9) };
     });
     const titleText = 'REKAP ABSENSI RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2';
