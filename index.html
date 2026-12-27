@@ -347,8 +347,8 @@
     .note-input:not(:disabled) { background: #fff; color: var(--mbg-text); border-color: var(--mbg-navy-2); cursor: text; }
 
     .custom-badge { display: inline-block; font-size: 10px; font-weight: 800; background: var(--mbg-gold-soft); color: var(--mbg-navy); border: 1px solid var(--mbg-gold); border-radius: 999px; padding: 1px 6px; margin-top: 2px; }
-    .div-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
-    .div-stack-dash { font-size: 10px; opacity: 0.75; line-height: 1; }
+    .div-stack { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; gap: 1px; }
+    .div-stack-dash { display: inline-block; font-size: 9.5px; font-weight: 600; opacity: 0.85; line-height: 1; }
     .sched-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; font-variant-numeric: tabular-nums; }
     .stack-gap > * + * { margin-top: 8px; }
 
@@ -2394,7 +2394,7 @@
     return { paperKey, paperLabel: spec.label, orientation, isLandscape, wMm, hMm, wPt: wMm * mmToPt, hPt: hMm * mmToPt };
   }
   function getDynamicColumnWeights(rows) {
-    const baseWeights = [3.5, 11.5, 13.5, 12.5, 9, 6.5, 6.5, 6.5, 6.5, 11.5, 13];
+    const baseWeights = [3.5, 11.5, 13.5, 13.5, 9, 6.5, 6.5, 6.5, 6.5, 11.5, 11.5];
     const maxNameLen = rows.reduce((max, r) => Math.max(max, String(r[1] || '').trim().length), 12);
     const maxEmailLen = rows.reduce((max, r) => Math.max(max, String(r[2] || '').trim().length), 14);
     const extraName = Math.min(18, Math.max(0, (maxNameLen - 16) * 0.65));
@@ -2471,17 +2471,17 @@
     const pushObj = (id, head, binBody) => { offsets[id] = byteLen; pushChunk(`${id} 0 obj\n${head}\n`); pushChunk(binBody); pushChunk('\nendobj\n'); };
 
     const colDefs = [
-      { key: 'no',         label: 'No',           w: 30,  align: 'c', wrap: 4 },
-      { key: 'nama',       label: 'Nama Relawan', w: 124, align: 'l', wrap: 25 },
-      { key: 'email',      label: 'E-mail',       w: 130, align: 'l', wrap: 27 },
-      { key: 'div',        label: 'Divisi',       w: 84,  align: 'c', wrap: 16 },
-      { key: 'jadwal',     label: 'Jadwal',       w: 80,  align: 'c', wrap: 17 },
-      { key: 'masuk',      label: 'Masuk',        w: 52,  align: 'c', wrap: 10 },
-      { key: 'pulang',     label: 'Pulang',       w: 52,  align: 'c', wrap: 10 },
-      { key: 'dur',        label: 'Durasi',       w: 52,  align: 'c', wrap: 10 },
+      { key: 'no',         label: 'No',           w: 28,  align: 'c', wrap: 4 },
+      { key: 'nama',       label: 'Nama Relawan', w: 120, align: 'l', wrap: 25 },
+      { key: 'email',      label: 'E-mail',       w: 124, align: 'l', wrap: 27 },
+      { key: 'div',        label: 'Divisi',       w: 102, align: 'c', wrap: 18 },
+      { key: 'jadwal',     label: 'Jadwal',       w: 82,  align: 'c', wrap: 17 },
+      { key: 'masuk',      label: 'Masuk',        w: 50,  align: 'c', wrap: 10 },
+      { key: 'pulang',     label: 'Pulang',       w: 50,  align: 'c', wrap: 10 },
+      { key: 'dur',        label: 'Durasi',       w: 50,  align: 'c', wrap: 10 },
       { key: 'foto',       label: 'Foto 3:4',     w: 48,  align: 'c', wrap: 6 },
       { key: 'lok',        label: 'Area & GPS',   w: 112, align: 'c', wrap: 23 },
-      { key: 'keterangan', label: 'Keterangan',   w: 108, align: 'c', wrap: 22 }
+      { key: 'keterangan', label: 'Keterangan',   w: 116, align: 'c', wrap: 23 }
     ];
     const sumW = colDefs.reduce((a, c) => a + c.w, 0);
     const cols = colDefs.map(c => ({ ...c, w: (c.w / sumW) * tableW }));
@@ -2540,7 +2540,7 @@
       }
     };
 
-    const lineStep = 10.4;
+    const lineStep = 9.6;
     const prepared = rows.map((r, idx) => {
       const cells = {
         no: String(r[0] ?? idx + 1),
@@ -2553,7 +2553,7 @@
         dur: [String(r[7] || '00:00:00')],
         foto: imgByRow.get(idx) || null,
         lok: wrapPdfText([r[9], r[10]].filter(x => x && x !== '-').join('\n') || '-', 23),
-        keterangan: wrapPdfText(String(r[12] || '').trim() || '-', 22)
+        keterangan: wrapPdfText(String(r[12] || '').trim() || '-', 23)
       };
       const maxLines = Math.max(cells.nama.length, cells.email.length, cells.div.length, cells.jadwal.length, cells.lok.length, cells.keterangan.length, 1);
       return { cells, rowH: Math.max(cells.foto ? 54 : 28, maxLines * lineStep + 10) };
@@ -2578,17 +2578,20 @@
           } else curOps.push('0 0 0 rg', 'BT', '/F1 7.4 Tf', `${(x + c.w / 2 - 3).toFixed(1)} ${(y + item.rowH / 2 - 3).toFixed(1)} Td`, '(-) Tj', 'ET');
         } else {
           const lines = Array.isArray(item.cells[c.key]) ? item.cells[c.key] : [item.cells[c.key]];
-          const fontSize = 7.4;
-          const blockH = (lines.length - 1) * lineStep + fontSize;
-          const startY = y + (item.rowH + blockH) / 2 - fontSize * 0.85;
+          const baseFontSize = 7.4;
+          const blockH = (lines.length - 1) * lineStep + baseFontSize;
+          const startY = y + (item.rowH + blockH) / 2 - baseFontSize * 0.85;
           curOps.push('0 0 0 rg');
           lines.forEach((ln, li) => {
-            const ly = startY - li * lineStep;
-            const isBold = c.key === 'nama' || (c.key === 'div' && li === 0) || (c.key === 'jadwal' && li === 0);
-            const charW = isBold ? fontSize * 0.50 : fontSize * 0.45;
+            const isDash = c.key === 'div' && ln.trim() === '-';
+            const fontSize = isDash ? 6.8 : baseFontSize;
+            const ly = startY - li * lineStep - (isDash ? 0.6 : 0);
+            const useBold = c.key === 'nama' || (c.key === 'div' && li === 0) || (c.key === 'jadwal' && li === 0);
+            const font = useBold ? '/F2' : '/F1';
+            const charW = isDash ? fontSize * 0.55 : (useBold ? fontSize * 0.49 : fontSize * 0.45);
             const estW = ln.length * charW;
             const tx = c.align === 'l' ? x + 6 : x + (c.w - estW) / 2;
-            curOps.push('BT', `${isBold ? '/F2' : '/F1'} ${fontSize} Tf`, `${tx.toFixed(1)} ${ly.toFixed(1)} Td`, `(${pdfEscape(ln)}) Tj`, 'ET');
+            curOps.push('BT', `${font} ${fontSize} Tf`, `${tx.toFixed(1)} ${ly.toFixed(1)} Td`, `(${pdfEscape(ln)}) Tj`, 'ET');
           });
         }
         x += c.w;
@@ -2651,7 +2654,7 @@
     const headerRow = ws.addRow(['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jadwal', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Keterangan']);
     headerRow.font = { bold: true, size: 9.5, color: { argb: 'FF000000' } }; headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; headerRow.height = 24;
     headerRow.eachCell(cell => { cell.border = thinBorder; });
-    [6, Math.min(42, Math.max(22, maxNameLen + 4)), 28, 20, 20, 11, 11, 11, 13, 30, 26].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
+    [6, Math.min(42, Math.max(22, maxNameLen + 4)), 28, 24, 20, 11, 11, 11, 13, 32, 26].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
     items.forEach((it, idx) => {
       const rowNum = idx + 4;
       const row = ws.addRow([it.no, it.nama, it.email, it.div, it.jadwal, it.masuk, it.pulang, it.durasi, '', it.areaGps, it.keterangan]);
