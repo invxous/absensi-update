@@ -347,6 +347,9 @@
     .note-input:not(:disabled) { background: #fff; color: var(--mbg-text); border-color: var(--mbg-navy-2); cursor: text; }
 
     .custom-badge { display: inline-block; font-size: 10px; font-weight: 800; background: var(--mbg-gold-soft); color: var(--mbg-navy); border: 1px solid var(--mbg-gold); border-radius: 999px; padding: 1px 6px; margin-top: 2px; }
+    .div-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; }
+    .div-stack-dash { font-size: 10px; opacity: 0.75; line-height: 1; }
+    .sched-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; font-variant-numeric: tabular-nums; }
     .stack-gap > * + * { margin-top: 8px; }
 
     .lock-alert { background: var(--mbg-red-soft); border: 1.5px solid var(--mbg-red); border-left: 5px solid var(--mbg-red); color: var(--mbg-red); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; font-size: var(--fs-sm); line-height: 1.45; text-align: center; }
@@ -841,7 +844,7 @@
     <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Tambah Divisi Baru</h3>
     <p class="note" style="margin:0 0 14px;">Otomatis masuk ke daftar divisi, urutan tabel database &amp; pilihan pendaftaran relawan.</p>
     <label for="newDivName">Nama Divisi Baru</label>
-    <input type="text" id="newDivName" placeholder="Contoh: Divisi Quality Control">
+    <input type="text" id="newDivName" placeholder="Contoh: Quality Control">
     <div class="two-col-inputs">
       <div><label for="newDivStart">Jam Absen Masuk (WIB)</label><input type="time" id="newDivStart" value="08:00"></div>
       <div><label for="newDivHours">Durasi Kerja (Jam)</label><input type="number" id="newDivHours" min="1" max="24" value="8"></div>
@@ -1088,19 +1091,44 @@
   }
 
   const replaceDistribusiText = str => String(str || '').replace(/\b(Divisi\s+)?Distribusi\b/gi, 'Driver');
-  const stripShiftTimeLabel = str => replaceDistribusiText(String(str || ''))
+  const stripDivisionPrefix = str => String(str || '').replace(/^\s*divisi\s+/i, '').trim();
+  const stripShiftTimeLabel = str => stripDivisionPrefix(replaceDistribusiText(String(str || ''))
     .replace(/\s*\(\s*[^)]*\bWIB\b[^)]*\)\s*/gi, ' ')
     .replace(/\s*\(\s*\d{1,2}:\d{2}(?::\d{2})?\s*-\s*\d+\s*Jam\s*\)\s*/gi, ' ')
-    .replace(/\s*-\s*$/g, '').replace(/\s{2,}/g, ' ').trim();
+    .replace(/\s*-\s*$/g, '').replace(/\s{2,}/g, ' ').trim());
+
+  function parseDivisionParts(rawName, isSecurity, securityShiftCode) {
+    const clean = stripShiftTimeLabel(rawName || '');
+    const m = clean.match(/^(keamanan)\s*(?:-\s*shift\s*(pagi|malam))?$/i);
+    if (isSecurity || m) {
+      const base = 'Keamanan';
+      const shiftWord = (m?.[2] ? (m[2].toLowerCase() === 'malam' ? 'Malam' : 'Pagi') : (securityShiftCode === 'MALAM' ? 'Malam' : 'Pagi'));
+      return { isSecurity: true, base, shift: `Shift ${shiftWord}`, single: `${base} - Shift ${shiftWord}` };
+    }
+    return { isSecurity: false, base: clean || '-', shift: '', single: clean || '-' };
+  }
 
   function formatShiftLabelDisplay(name, isSecurity, securityShiftCode) {
-    const cleanName = stripShiftTimeLabel(name || '');
-    if (isSecurity) {
-      const shiftWord = securityShiftCode === 'MALAM' ? 'Malam' : 'Pagi';
-      if (/\bshift\s+(pagi|malam)\b/i.test(cleanName)) return cleanName;
-      return `${cleanName} - Shift ${shiftWord}`;
-    }
-    return cleanName;
+    return parseDivisionParts(name, isSecurity, securityShiftCode).single;
+  }
+
+  function renderDivisionHtml(rawName, isSecurity, securityShiftCode) {
+    const p = parseDivisionParts(rawName, isSecurity, securityShiftCode);
+    if (!p.isSecurity) return escapeHtml(p.base);
+    return `<span class="div-stack"><span>${escapeHtml(p.base)}</span><span class="div-stack-dash">-</span><span>${escapeHtml(p.shift)}</span></span>`;
+  }
+
+  function parseScheduleParts(rawSchedule) {
+    const s = String(rawSchedule || '').trim();
+    const m = s.match(/^(\d{1,2}:\d{2}(?::\d{2})?)\s*(\(.+\))$/);
+    if (m) return { start: m[1], range: m[2] };
+    return { start: s || '-', range: '' };
+  }
+
+  function renderScheduleHtml(rawSchedule) {
+    const p = parseScheduleParts(rawSchedule);
+    if (!p.range) return escapeHtml(p.start);
+    return `<span class="sched-stack"><span>${escapeHtml(p.start)}</span><span>${escapeHtml(p.range)}</span></span>`;
   }
 
   const DEFAULT_DIVISION_SCHEDULES = {
@@ -2218,8 +2246,8 @@
       const areaLabel = u.areaLokasiMasuk || (u.lokasiMasuk ? 'Area tidak terdeteksi' : '-');
       const coordLink = u.lokasiMasuk?.includes(',') ? `<a href="https://maps.google.com/?q=${encodeURIComponent(u.lokasiMasuk)}" target="_blank" rel="noopener">${escapeHtml(u.lokasiMasuk)}</a>` : escapeHtml(u.lokasiMasuk || '-');
       const fotoUrl = normalizePhotoUrl(u.fotoMasuk);
-      const divCell = isEditing ? `<div class="stack-gap"><select id="editDiv_${u.id}" class="cell-select" onchange="toggleEditSecSelect('${u.id}')">${Object.entries(DIVISION_SCHEDULES).map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(formatShiftLabelDisplay(v.name, v.isSecurity, 'PAGI'))}</option>`).join('')}</select><select id="editSec_${u.id}" class="cell-select ${DIVISION_SCHEDULES[divCode]?.isSecurity ? '' : 'hidden'}"><option value="PAGI" ${sched.code === 'PAGI' ? 'selected' : ''}>Shift Pagi</option><option value="MALAM" ${sched.code === 'MALAM' ? 'selected' : ''}>Shift Malam</option></select></div>` : `<div>${escapeHtml(stripShiftTimeLabel(sched.label))}</div>${u.customSchedule ? `<span class="custom-badge">JAM KUSTOM</span>` : ''}`;
-      const schedRuleCell = isEditing ? `<div class="cell-override-box"><label class="cell-override-check"><input type="checkbox" id="editCustomTime_${u.id}" ${u.customSchedule ? 'checked' : ''} onchange="toggleEditCustomTime('${u.id}')">Jam Kustom</label><div id="editCustomFields_${u.id}" class="cell-override-row ${u.customSchedule ? '' : 'hidden'}"><input id="editStart_${u.id}" type="time" value="${escapeHtml(normalizeTimeHHMM(u.shiftStart) || '08:00')}"><input id="editHours_${u.id}" type="number" min="1" max="24" value="${escapeHtml(u.workHours || 8)}"></div></div>` : `<div><strong>${escapeHtml(sched.start)}</strong> WIB</div><div class="loc-coord">${escapeHtml(getRentang(sched.start))}</div>`;
+      const divCell = isEditing ? `<div class="stack-gap"><select id="editDiv_${u.id}" class="cell-select" onchange="toggleEditSecSelect('${u.id}')">${Object.entries(DIVISION_SCHEDULES).map(([k, v]) => `<option value="${escapeHtml(k)}" ${divCode === k ? 'selected' : ''}>${escapeHtml(formatShiftLabelDisplay(v.name, v.isSecurity, 'PAGI'))}</option>`).join('')}</select><select id="editSec_${u.id}" class="cell-select ${DIVISION_SCHEDULES[divCode]?.isSecurity ? '' : 'hidden'}"><option value="PAGI" ${sched.code === 'PAGI' ? 'selected' : ''}>Shift Pagi</option><option value="MALAM" ${sched.code === 'MALAM' ? 'selected' : ''}>Shift Malam</option></select></div>` : `<div>${renderDivisionHtml(DIVISION_SCHEDULES[divCode]?.name || u.divisi || sched.label, Boolean(DIVISION_SCHEDULES[divCode]?.isSecurity), sched.code)}</div>${u.customSchedule ? `<span class="custom-badge">JAM KUSTOM</span>` : ''}`;
+      const schedRuleCell = isEditing ? `<div class="cell-override-box"><label class="cell-override-check"><input type="checkbox" id="editCustomTime_${u.id}" ${u.customSchedule ? 'checked' : ''} onchange="toggleEditCustomTime('${u.id}')">Jam Kustom</label><div id="editCustomFields_${u.id}" class="cell-override-row ${u.customSchedule ? '' : 'hidden'}"><input id="editStart_${u.id}" type="time" value="${escapeHtml(normalizeTimeHHMM(u.shiftStart) || '08:00')}"><input id="editHours_${u.id}" type="number" min="1" max="24" value="${escapeHtml(u.workHours || 8)}"></div></div>` : `<div class="sched-stack"><strong>${escapeHtml(sched.start)} WIB</strong><span class="loc-coord">(${escapeHtml(getRentang(sched.start))})</span></div>`;
       const locCell = isEditing ? `<div class="stack-gap"><input id="editArea_${u.id}" class="cell-input" type="text" value="${escapeHtml(u.areaLokasiMasuk || '')}"><input id="editCoord_${u.id}" class="cell-input" type="text" value="${escapeHtml(u.lokasiMasuk || '')}"></div>` : `<div class="loc-area">${escapeHtml(areaLabel)}</div><div class="loc-coord">${coordLink}</div>`;
       const statusCell = isEditing ? `<select id="editStatus_${u.id}" class="cell-select" style="min-width:110px;"><option value="AUTO" ${!u.statusManual ? 'selected' : ''}>Otomatis</option><option value="Tepat Waktu" ${u.statusManual && u.status === 'Tepat Waktu' ? 'selected' : ''}>Tepat Waktu</option><option value="Terlambat" ${u.statusManual && u.status === 'Terlambat' ? 'selected' : ''}>Terlambat</option><option value="Belum Hadir" ${u.statusManual && u.status === 'Belum Hadir' ? 'selected' : ''}>Belum Hadir</option></select>` : `<span class="badge ${st.badge}">${escapeHtml(u.status)}</span>`;
       const actionCell = isEditing ? `<div class="action-btns"><button class="btn-excel btn-sm" type="button" onclick="simpanEditBaris('${u.id}')">Simpan</button><button class="btn-outline btn-sm" type="button" onclick="batalEditBaris()">Batal</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button></div>` : `<div class="action-btns"><button class="btn-outline btn-sm" type="button" onclick="mulaiEditBaris('${u.id}')">Edit</button><button class="btn-blue btn-sm" type="button" onclick="bukaModalEditPenuh('${u.id}')">Penuh</button><button class="btn-red btn-sm" type="button" onclick="hapusUser('${u.id}')">Hapus</button></div>`;
@@ -2238,12 +2266,16 @@
   // =========================================================================
   const buildRows = () => getSortedAdminUsers(getUsers()).map((u, i) => {
     const sched = getSchedule(u);
+    const divCode = detectDivision(u);
+    const divParts = parseDivisionParts(DIVISION_SCHEDULES[divCode]?.name || u.divisi || sched.label, Boolean(DIVISION_SCHEDULES[divCode]?.isSecurity), sched.code);
+    const divExportText = divParts.isSecurity ? `${divParts.base}\n-\n${divParts.shift}` : divParts.base;
+    const jadwalExportText = `${sched.start}\n(${getRentang(sched.start)})`;
     return [
       i + 1,
       u.nama || '-',
       u.email || '-',
-      stripShiftTimeLabel(sched.label || u.divisi || '-'),
-      `${sched.start} (${getRentang(sched.start)})`,
+      divExportText,
+      jadwalExportText,
       u.masuk || '00:00:00',
       u.pulang || '00:00:00',
       (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00',
@@ -2264,8 +2296,8 @@
         no: r[0] ?? idx + 1,
         nama: r[1] || '-',
         email: r[2] || '-',
-        div: stripShiftTimeLabel(r[3] || '-'),
-        jadwal: r[4] || '-',
+        div: String(r[3] || '-'),
+        jadwal: String(r[4] || '-'),
         masuk: r[5] || '00:00:00',
         pulang: r[6] || '00:00:00',
         durasi: r[7] || '00:00:00',
@@ -2425,14 +2457,20 @@
     } catch { return null; }
   }
   function wrapPdfText(text, maxChars) {
-    const words = String(text ?? '-').replace(/\s+/g, ' ').trim().split(' ');
-    const lines = []; let cur = '';
-    for (const w of words) {
-      if (!cur) cur = w.slice(0, maxChars);
-      else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
-      else { lines.push(cur); cur = w.slice(0, maxChars); }
+    const paragraphs = String(text ?? '-').split(/\r?\n/);
+    const lines = [];
+    for (const para of paragraphs) {
+      const trimmed = para.trim();
+      if (!trimmed) { lines.push(''); continue; }
+      const words = trimmed.replace(/\s+/g, ' ').split(' ');
+      let cur = '';
+      for (const w of words) {
+        if (!cur) cur = w.slice(0, maxChars);
+        else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
+        else { lines.push(cur); cur = w.slice(0, maxChars); }
+      }
+      if (cur) lines.push(cur);
     }
-    if (cur) lines.push(cur);
     return lines.length ? lines : ['-'];
   }
   const pdfEscape = v => String(v ?? '').normalize('NFKD').replace(/[^\x20-\x7E]/g, ' ').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
@@ -2489,27 +2527,27 @@
     };
 
     const drawFooter = (ops, pageNum, totalPages, isLastPage) => {
-      const fy = 20;
-      ops.push('0 0 0 rg', 'BT', '/F1 7.5 Tf', `${margin + tableW - 76} ${fy} Td`, `(${pdfEscape(`Halaman ${pageNum} dari ${totalPages}`)}) Tj`, 'ET');
+      const fy = 14;
+      ops.push('0 0 0 rg', 'BT', '/F1 7.5 Tf', `${margin + tableW - 88} ${fy} Td`, `(${pdfEscape(`Halaman ${pageNum} dari ${totalPages}`)}) Tj`, 'ET');
       if (isLastPage) {
         const sigY = 44;
-        const colW = Math.min(260, tableW * 0.36);
+        const sigLineW = Math.min(155, tableW * 0.24);
         const leftX = margin;
-        const rightX = margin + tableW - colW;
+        const rightX = margin + tableW - sigLineW;
         const lineY = sigY + 12;
         const accName = String(signers?.accounting || '').trim();
         const chairName = String(signers?.chair || '').trim();
 
         ops.push('BT', '/F1 8.2 Tf', `${leftX} ${sigY + 62} Td`, `(${pdfEscape('Diperiksa oleh,')}) Tj`, 'ET');
         ops.push('BT', '/F2 8.4 Tf', `${leftX} ${sigY + 50} Td`, `(${pdfEscape('Akuntansi SPPG')}) Tj`, 'ET');
-        ops.push('0 0 0 RG', '0.75 w', `${leftX} ${lineY} m ${leftX + colW} ${lineY} l S`);
+        ops.push('0 0 0 RG', '0.75 w', `${leftX} ${lineY} m ${leftX + sigLineW} ${lineY} l S`);
         if (accName) {
           ops.push('BT', '/F2 8.4 Tf', `${leftX} ${lineY - 13} Td`, `(${pdfEscape(accName)}) Tj`, 'ET');
         }
 
         ops.push('BT', '/F1 8.2 Tf', `${rightX} ${sigY + 62} Td`, `(${pdfEscape(`Pandeglang, ${meta.tanggal}`)}) Tj`, 'ET');
         ops.push('BT', '/F2 8.4 Tf', `${rightX} ${sigY + 50} Td`, `(${pdfEscape('Mengetahui, Ketua SPPG')}) Tj`, 'ET');
-        ops.push('0 0 0 RG', '0.75 w', `${rightX} ${lineY} m ${rightX + colW} ${lineY} l S`);
+        ops.push('0 0 0 RG', '0.75 w', `${rightX} ${lineY} m ${rightX + sigLineW} ${lineY} l S`);
         if (chairName) {
           ops.push('BT', '/F2 8.4 Tf', `${rightX} ${lineY - 13} Td`, `(${pdfEscape(chairName)}) Tj`, 'ET');
         }
@@ -2521,8 +2559,8 @@
         no: String(r[0] ?? idx + 1),
         nama: wrapPdfText(r[1], 24),
         email: wrapPdfText(r[2], 26),
-        div: wrapPdfText(stripShiftTimeLabel(r[3]), 16),
-        jadwal: wrapPdfText(r[4], 17),
+        div: wrapPdfText(r[3], 16),
+        jadwal: wrapPdfText(r[4], 18),
         masuk: String(r[5] || '00:00:00'),
         pulang: String(r[6] || '00:00:00'),
         dur: String(r[7] || '00:00:00'),
@@ -2531,7 +2569,7 @@
         status: String(r[11] || 'Belum Hadir')
       };
       const maxLines = Math.max(cells.nama.length, cells.email.length, cells.div.length, cells.jadwal.length, cells.lok.length, 1);
-      return { cells, rowH: Math.max(cells.foto ? 48 : 24, maxLines * 10.2 + 10), status: cells.status };
+      return { cells, rowH: Math.max(cells.foto ? 50 : 28, maxLines * 9.8 + 10), status: cells.status };
     });
 
     const pagesOps = [];
@@ -2555,7 +2593,7 @@
           const lines = Array.isArray(item.cells[c.key]) ? item.cells[c.key] : [item.cells[c.key]];
           curOps.push('0 0 0 rg');
           lines.forEach((ln, li) => {
-            const ly = y + item.rowH - 13 - li * 10.2;
+            const ly = y + item.rowH - 12.5 - li * 9.8;
             const tx = c.align === 'l' ? x + 5 : x + Math.max(3, (c.w - ln.length * 3.8) / 2);
             curOps.push('BT', `${c.key === 'nama' || c.key === 'status' ? '/F2' : '/F1'} 7.4 Tf`, `${tx.toFixed(1)} ${ly.toFixed(1)} Td`, `(${pdfEscape(ln)}) Tj`, 'ET');
           });
@@ -2640,27 +2678,27 @@
     const accName = String(resolvedSigners.accounting || '').trim();
     const chairName = String(resolvedSigners.chair || '').trim();
 
-    ws.mergeCells(`A${sigRowIdx}:D${sigRowIdx}`);
+    ws.mergeCells(`A${sigRowIdx}:C${sigRowIdx}`);
     ws.getCell(`A${sigRowIdx}`).value = 'Diperiksa oleh,';
-    ws.mergeCells(`A${sigRowIdx + 1}:D${sigRowIdx + 1}`);
+    ws.mergeCells(`A${sigRowIdx + 1}:C${sigRowIdx + 1}`);
     ws.getCell(`A${sigRowIdx + 1}`).value = 'Akuntansi SPPG';
     ws.getCell(`A${sigRowIdx + 1}`).font = { bold: true };
-    ws.mergeCells(`A${sigRowIdx + 5}:D${sigRowIdx + 5}`);
+    ws.mergeCells(`A${sigRowIdx + 5}:C${sigRowIdx + 5}`);
     ws.getCell(`A${sigRowIdx + 5}`).value = accName;
     ws.getCell(`A${sigRowIdx + 5}`).font = { bold: true };
     ws.getCell(`A${sigRowIdx + 5}`).alignment = { horizontal: 'left', vertical: 'top' };
-    for (let c = 1; c <= 4; c++) ws.getRow(sigRowIdx + 5).getCell(c).border = sigBorderTop;
+    for (let c = 1; c <= 3; c++) ws.getRow(sigRowIdx + 5).getCell(c).border = sigBorderTop;
 
-    ws.mergeCells(`H${sigRowIdx}:K${sigRowIdx}`);
-    ws.getCell(`H${sigRowIdx}`).value = `Pandeglang, ${tanggal}`;
-    ws.mergeCells(`H${sigRowIdx + 1}:K${sigRowIdx + 1}`);
-    ws.getCell(`H${sigRowIdx + 1}`).value = 'Mengetahui, Ketua SPPG';
-    ws.getCell(`H${sigRowIdx + 1}`).font = { bold: true };
-    ws.mergeCells(`H${sigRowIdx + 5}:K${sigRowIdx + 5}`);
-    ws.getCell(`H${sigRowIdx + 5}`).value = chairName;
-    ws.getCell(`H${sigRowIdx + 5}`).font = { bold: true };
-    ws.getCell(`H${sigRowIdx + 5}`).alignment = { horizontal: 'left', vertical: 'top' };
-    for (let c = 8; c <= 11; c++) ws.getRow(sigRowIdx + 5).getCell(c).border = sigBorderTop;
+    ws.mergeCells(`I${sigRowIdx}:K${sigRowIdx}`);
+    ws.getCell(`I${sigRowIdx}`).value = `Pandeglang, ${tanggal}`;
+    ws.mergeCells(`I${sigRowIdx + 1}:K${sigRowIdx + 1}`);
+    ws.getCell(`I${sigRowIdx + 1}`).value = 'Mengetahui, Ketua SPPG';
+    ws.getCell(`I${sigRowIdx + 1}`).font = { bold: true };
+    ws.mergeCells(`I${sigRowIdx + 5}:K${sigRowIdx + 5}`);
+    ws.getCell(`I${sigRowIdx + 5}`).value = chairName;
+    ws.getCell(`I${sigRowIdx + 5}`).font = { bold: true };
+    ws.getCell(`I${sigRowIdx + 5}`).alignment = { horizontal: 'left', vertical: 'top' };
+    for (let c = 9; c <= 11; c++) ws.getRow(sigRowIdx + 5).getCell(c).border = sigBorderTop;
 
     const buffer = await wb.xlsx.writeBuffer();
     downloadBlob(buffer, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
@@ -2692,16 +2730,18 @@
     const resolvedSigners = getResolvedSigners(getUsers(), signers);
     const accNameXls = String(resolvedSigners.accounting || '').trim();
     const chairNameXls = String(resolvedSigners.chair || '').trim();
-    const sigLineStyle = 'border-top:1px solid #000000;padding-top:4px;display:block;width:100%;min-height:18px;';
+    const sigLineStyle = 'border-top:1px solid #000000;padding-top:4px;display:inline-block;width:145px;min-height:18px;';
     const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jadwal', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Status'];
     const rowsHtml = items.map(it => {
       const fotoHtml = formatExcelPhotoCell(it.foto);
+      const divHtml = escapeHtml(it.div).replace(/\n/g, '<br>');
+      const jadwalHtml = escapeHtml(it.jadwal).replace(/\n/g, '<br>');
       return `<tr style="height:60px;background:#ffffff;">
         <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;font-weight:700;">${escapeHtml(it.no)}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:left;color:#000000;font-weight:700;">${escapeHtml(it.nama)}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:left;color:#000000;">${escapeHtml(it.email)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.div)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.jadwal)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${divHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${jadwalHtml}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.masuk)}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.pulang)}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:center;color:#000000;">${escapeHtml(it.durasi)}</td>
@@ -2717,9 +2757,9 @@
       ${rowsHtml}
       <tr><td colspan="11" style="border:none;height:24px;"></td></tr>
       <tr>
-        <td colspan="4" style="border:none;text-align:left;">Diperiksa oleh,<br><b>Akuntansi SPPG</b><br><br><br><span style="${sigLineStyle}"><b>${escapeHtml(accNameXls)}</b></span></td>
-        <td colspan="3" style="border:none;"></td>
-        <td colspan="4" style="border:none;text-align:left;">Pandeglang, ${escapeHtml(tanggal)}<br><b>Mengetahui, Ketua SPPG</b><br><br><br><span style="${sigLineStyle}"><b>${escapeHtml(chairNameXls)}</b></span></td>
+        <td colspan="3" style="border:none;text-align:left;">Diperiksa oleh,<br><b>Akuntansi SPPG</b><br><br><br><span style="${sigLineStyle}"><b>${escapeHtml(accNameXls)}</b></span></td>
+        <td colspan="5" style="border:none;"></td>
+        <td colspan="3" style="border:none;text-align:left;">Pandeglang, ${escapeHtml(tanggal)}<br><b>Mengetahui, Ketua SPPG</b><br><br><br><span style="${sigLineStyle}"><b>${escapeHtml(chairNameXls)}</b></span></td>
       </tr>
     </table></body></html>`;
     downloadBlob(html, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
