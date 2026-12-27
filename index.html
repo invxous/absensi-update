@@ -587,7 +587,7 @@
             </div>
 
             <div class="forgot-row">
-              <button type="button" class="forgot-link" onclick="showToast('Hubungi koordinator SPPG untuk reset PIN admin.', 'error')">Lupa PIN / Password?</button>
+              <button type="button" class="forgot-link" onclick="bukaModalResetAdmin()">Lupa User ID / PIN?</button>
             </div>
 
             <button class="btn-submit" type="button" onclick="submitLoginAdmin()">
@@ -815,6 +815,39 @@
 </div>
 
 <!-- SEMUA MODAL -->
+<div id="modalResetAdmin" class="modal-backdrop hidden">
+  <div class="modal-card" style="text-align:left;">
+    <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Reset User ID &amp; PIN Admin</h3>
+    <p class="note" style="margin:0 0 12px;">Kirim kode OTP 6 digit ke email admin resmi yang terdaftar di Google Apps Script untuk memperbarui User ID dan PIN/Password.</p>
+
+    <label for="resetAdminEmail">Email Admin Terdaftar</label>
+    <input type="email" id="resetAdminEmail" placeholder="email_resmi_admin@domain.com" autocomplete="email">
+
+    <button id="btnKirimOtpAdmin" class="btn-outline" type="button" style="margin-bottom:14px;" onclick="kirimOtpResetAdmin()">
+      Kirim Kode OTP
+    </button>
+
+    <label for="resetAdminOtp">Kode OTP (6 Digit)</label>
+    <input type="text" id="resetAdminOtp" placeholder="Masukkan 6 digit OTP" inputmode="numeric" maxlength="6">
+
+    <label for="resetAdminNewId">User ID Admin Baru</label>
+    <input type="text" id="resetAdminNewId" placeholder="Minimal 3 karakter" autocomplete="username">
+
+    <label for="resetAdminNewPin">PIN / Password Baru (4–12 digit angka)</label>
+    <input type="password" id="resetAdminNewPin" placeholder="Masukkan PIN baru" inputmode="numeric" maxlength="12">
+
+    <label for="resetAdminConfirmPin">Konfirmasi PIN / Password Baru</label>
+    <input type="password" id="resetAdminConfirmPin" placeholder="Ulangi PIN baru" inputmode="numeric" maxlength="12">
+
+    <div class="stack-gap">
+      <button id="btnSimpanResetAdmin" class="btn-primary" type="button" onclick="konfirmasiResetAdmin()">
+        Simpan User ID &amp; PIN Baru
+      </button>
+      <button class="btn-red" type="button" onclick="toggleModal('modalResetAdmin', false)">Batal</button>
+    </div>
+  </div>
+</div>
+
 <div id="modalExportOptions" class="modal-backdrop hidden">
   <div class="modal-card" style="text-align:left;">
     <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Pengaturan Kertas &amp; Unduh (<span id="exportFormatLabel">PDF</span>)</h3>
@@ -1100,6 +1133,73 @@
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try { return await fetch(url, { ...options, signal: controller.signal }); }
     finally { clearTimeout(timer); }
+  }
+
+  // ===== FITUR RESET USER ID & PIN ADMIN VIA EMAIL (OTP) =====
+  function bukaModalResetAdmin() {
+    if (!hasCloudApi()) {
+      return showToast("URL Google Apps Script belum dikonfigurasi.", "error");
+    }
+    $('resetAdminEmail').value = '';
+    $('resetAdminOtp').value = '';
+    $('resetAdminNewId').value = '';
+    $('resetAdminNewPin').value = '';
+    $('resetAdminConfirmPin').value = '';
+    toggleModal('modalResetAdmin', true);
+    setTimeout(() => $('resetAdminEmail')?.focus(), 120);
+  }
+
+  async function kirimOtpResetAdmin() {
+    const email = ($('resetAdminEmail')?.value || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return showToast("Masukkan email admin yang valid.", "error");
+    }
+
+    await withLoading(async () => {
+      const res = await fetchWithTimeout(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "request_admin_reset", email })
+      });
+      const data = await res.json().catch(() => null);
+      if (!data || !data.ok) {
+        return showToast(data?.error || "Gagal mengirim OTP.", "error");
+      }
+      showToast(data.message || "Kode OTP dikirim ke email admin.", "success");
+      $('resetAdminOtp')?.focus();
+    }, "Mengirim OTP...", "Memverifikasi email pemulihan admin");
+  }
+
+  async function konfirmasiResetAdmin() {
+    const email = ($('resetAdminEmail')?.value || '').trim().toLowerCase();
+    const otp = ($('resetAdminOtp')?.value || '').trim();
+    const newUserId = ($('resetAdminNewId')?.value || '').trim();
+    const newPin = ($('resetAdminNewPin')?.value || '').trim();
+    const confirmPin = ($('resetAdminConfirmPin')?.value || '').trim();
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return showToast("Email admin tidak valid.", "error");
+    if (!/^\d{6}$/.test(otp)) return showToast("Kode OTP harus 6 digit angka.", "error");
+    if (newUserId.length < 3) return showToast("User ID baru minimal 3 karakter.", "error");
+    if (!/^\d{4,12}$/.test(newPin)) return showToast("PIN baru harus 4–12 digit angka.", "error");
+    if (newPin !== confirmPin) return showToast("Konfirmasi PIN baru tidak cocok.", "error");
+
+    await withLoading(async () => {
+      const res = await fetchWithTimeout(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ action: "verify_admin_reset", email, otp, newUserId, newPin })
+      });
+      const data = await res.json().catch(() => null);
+      if (!data || !data.ok) {
+        return showToast(data?.error || "Reset gagal.", "error");
+      }
+
+      safeStorageSet(ADMIN_CREDS_KEY, JSON.stringify({ id: newUserId, pin: newPin }));
+      if ($('adminIdInput')) $('adminIdInput').value = newUserId;
+      if ($('adminPinInput')) $('adminPinInput').value = '';
+      toggleModal('modalResetAdmin', false);
+      showToast(data.message || "User ID & PIN Admin berhasil direset.", "success");
+    }, "Menyimpan Kredensial...", "Memperbarui User ID & PIN Admin");
   }
 
   const replaceDistribusiText = str => String(str || '').replace(/\b(Divisi\s+)?Distribusi\b/gi, 'Driver');
@@ -2103,8 +2203,37 @@
   }
 
   async function submitLoginAdmin() {
+    const inputId = $('adminIdInput').value.trim();
+    const inputPin = $('adminPinInput').value.trim();
     const creds = getAdminCreds();
-    if ($('adminIdInput').value.trim() !== creds.id || $('adminPinInput').value.trim() !== creds.pin) return showToast("User ID atau PIN Admin salah.", "error");
+
+    if (!inputId || !inputPin) {
+      return showToast("Masukkan User ID dan PIN Admin.", "error");
+    }
+
+    let verified = (inputId === creds.id && inputPin === creds.pin);
+
+    if (hasCloudApi()) {
+      try {
+        const res = await fetchWithTimeout(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ action: "verify_admin_login", userId: inputId, pin: inputPin })
+        }, 4500);
+        const data = await res.json().catch(() => null);
+        if (data && typeof data.ok === "boolean") {
+          verified = data.ok;
+          if (verified) {
+            safeStorageSet(ADMIN_CREDS_KEY, JSON.stringify({ id: inputId, pin: inputPin }));
+          }
+        }
+      } catch (_) {
+        // Fallback ke kredensial lokal jika koneksi cloud lambat/offline
+      }
+    }
+
+    if (!verified) return showToast("User ID atau PIN Admin salah.", "error");
+
     isAdminAuthenticated = true; currentUserId = null; editingUserId = null; saveSession("admin");
     closeAdminNavMenu(); setContainerMode(false);
     $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
@@ -2116,7 +2245,7 @@
     clearSession(true); hideLoading(true);
     currentUserId = null; isAdminAuthenticated = false; editingUserId = null;
     closeAdminNavMenu(); tutupModalAbsenMasuk(); toggleOrderSlotsPanel(false);
-    ['modalDaftarAkun', 'modalEditRelawan', 'modalLightbox', 'modalPengaturanAdmin', 'modalJadwalDivisi', 'modalDivisiBaru', 'modalExportOptions'].forEach(id => toggleModal(id, false));
+    ['modalResetAdmin', 'modalDaftarAkun', 'modalEditRelawan', 'modalLightbox', 'modalPengaturanAdmin', 'modalJadwalDivisi', 'modalDivisiBaru', 'modalExportOptions'].forEach(id => toggleModal(id, false));
     setAuthPage(0); setContainerMode(true);
     $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.add('hidden'); $('authSection').classList.remove('hidden');
     $('loginEmail').value = ''; $('adminIdInput').value = ''; $('adminPinInput').value = ''; updateLoginLockUI();
@@ -2785,77 +2914,64 @@
         <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;font-weight:700;">${escapeHtml(it.no)}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:left;vertical-align:middle;color:#000000;font-weight:700;">${escapeHtml(it.nama)}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:left;vertical-align:middle;color:#000000;">${escapeHtml(it.email)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;line-height:1.25;color:#000000;">${divHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;line-height:1.25;color:#000000;">${jadwalHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.masuk)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.pulang)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.durasi)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${fotoHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${divHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${jadwalHtml}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;mso-number-format:'\\@';">${escapeHtml(it.masuk)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;mso-number-format:'\\@';">${escapeHtml(it.pulang)}</td>
+        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;mso-number-format:'\\@';">${escapeHtml(it.durasi)}</td>
+        <td style="border:1px solid #000000;padding:4px;text-align:center;vertical-align:middle;color:#000000;">${fotoHtml}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${areaHtml}</td>
         <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.keterangan)}</td>
       </tr>`;
     }).join('');
-    const html = `\uFEFF<html xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>table{border-collapse:collapse;font-family:'Segoe UI',Arial,sans-serif;font-size:9.5pt;background:#ffffff;color:#000000;}th{background:#ffffff;color:#000000;border:1px solid #000000;padding:6px;}</style></head><body><table>
-      <tr><td colspan="11" style="background:#ffffff;color:#000000;border:1px solid #000000;font-weight:bold;padding:8px;font-size:11.5pt;">LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr>
-      <tr><td colspan="11" style="background:#ffffff;color:#000000;border:1px solid #000000;height:20px;vertical-align:top;padding:3px 6px;font-size:9pt;">Dicetak: ${escapeHtml(tanggal)} | ${escapeHtml(jam)} WIB | Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}</td></tr>
-      <tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr>
-      ${rowsHtml}
-      <tfoot>
-        <tr><td colspan="11" style="border:none;height:14px;"></td></tr>
+
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>@page { size: ${cfg.wMm}mm ${cfg.hMm}mm; margin: 12mm; } body, table { font-family: Arial, sans-serif; color: #000000; background: #ffffff; }</style></head><body>
+      <table style="border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:10pt;color:#000000;background:#ffffff;">
+        <tr><td colspan="11" style="border:1px solid #000000;padding:8px 10px;font-size:12pt;font-weight:700;text-align:left;">LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr>
+        <tr><td colspan="11" style="border:1px solid #000000;padding:6px 10px;font-size:9pt;text-align:left;">Dicetak: ${escapeHtml(tanggal)} | ${escapeHtml(jam)} WIB &nbsp;|&nbsp; Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)}) &nbsp;|&nbsp; Total Database: ${counts.total} &nbsp;|&nbsp; Tepat Waktu: ${counts.ok} &nbsp;|&nbsp; Terlambat: ${counts.late} &nbsp;|&nbsp; Belum Hadir: ${counts.wait}</td></tr>
+        <tr>${headers.map(h => `<th style="border:1px solid #000000;padding:7px 5px;font-size:9.5pt;font-weight:700;text-align:center;vertical-align:middle;background:#ffffff;color:#000000;">${escapeHtml(h)}</th>`).join('')}</tr>
+        ${rowsHtml}
+        <tr><td colspan="11" style="height:20px;border:none;"></td></tr>
         <tr>
-          <td colspan="3" style="border:none;text-align:center;vertical-align:top;">Diperiksa oleh,<br><b>Akuntansi SPPG</b></td>
+          <td colspan="3" style="border:none;text-align:center;font-size:9.5pt;padding-top:8px;">Diperiksa oleh,<br><strong>Akuntansi SPPG</strong></td>
           <td colspan="5" style="border:none;"></td>
-          <td colspan="3" style="border:none;text-align:center;vertical-align:top;">Pandeglang, ${escapeHtml(tanggal)}<br><b>Mengetahui, Ketua SPPG</b></td>
+          <td colspan="3" style="border:none;text-align:center;font-size:9.5pt;padding-top:8px;">Pandeglang, ${escapeHtml(tanggal)}<br><strong>Mengetahui, Ketua SPPG</strong></td>
         </tr>
+        <tr><td colspan="11" style="height:52px;border:none;"></td></tr>
         <tr>
-          <td colspan="3" style="border:none;height:44px;vertical-align:bottom;text-align:center;"><span style="${sigLineStyle}"><b>${escapeHtml(accNameXls)}</b></span></td>
+          <td colspan="3" style="border:none;text-align:center;font-size:9.5pt;font-weight:700;"><span style="${sigLineStyle}">${escapeHtml(accNameXls)}</span></td>
           <td colspan="5" style="border:none;"></td>
-          <td colspan="3" style="border:none;height:44px;vertical-align:bottom;text-align:center;"><span style="${sigLineStyle}"><b>${escapeHtml(chairNameXls)}</b></span></td>
+          <td colspan="3" style="border:none;text-align:center;font-size:9.5pt;font-weight:700;"><span style="${sigLineStyle}">${escapeHtml(chairNameXls)}</span></td>
         </tr>
-      </tfoot>
-    </table></body></html>`;
-    downloadBlob(html, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel;charset=utf-8;');
+      </table></body></html>`;
+    downloadBlob(html, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel');
     showToast(`XLS polos (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
 
-  function downloadBlob(content, filename, mime) {
-    const url = URL.createObjectURL(new Blob([content], { type: mime }));
-    Object.assign(document.createElement('a'), { href: url, download: filename }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  function downloadBlob(data, name, type) {
+    const blob = data instanceof Blob ? data : new Blob([data], { type }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  async function restoreSessionOnLoad() {
-    showLoading("Memuat Data Database...", "Menyinkronkan sesi & data dari Cloud");
-    const safetyHide = setTimeout(() => hideLoading(true), CLOUD_FETCH_TIMEOUT_MS + 1500);
-    try {
-      const sess = getSession();
-      if (!sess) {
-        await pullFromCloud(false, { bypassCooldown: true });
-        DIVISION_SCHEDULES = loadDivisionSchedules();
-        syncDivisionSelectOptions();
-        syncSecuritySelectLabels();
-        updateLoginLockUI();
-        return;
-      }
-      if (sess.role === "admin") {
-        saveSession("admin"); isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
-        closeAdminNavMenu(); setContainerMode(false);
-        $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
-        toggleOrderSlotsPanel(false); syncOrderSlots12UI(); renderAdminTable();
-        await pullFromCloud(false, { bypassCooldown: true }); renderAdminTable(); return;
-      }
-      if (sess.role === "user" && sess.userId) {
-        saveSession("user", sess.userId); await pullFromCloud(false, { bypassCooldown: true });
-        DIVISION_SCHEDULES = loadDivisionSchedules();
-        const users = getUsers(); syncSecurityShifts(users);
-        const user = users.find(u => u.id === sess.userId);
-        if (user) { isAdminAuthenticated = false; currentUserId = user.id; renderUserDashboard(); return; }
-        clearSession(false);
-      }
-    } finally { clearTimeout(safetyHide); hideLoading(true); }
-  }
-  restoreSessionOnLoad();
-  startCloudPolling();
+  (async function init() {
+    const session = getSession();
+    if (session?.role === "admin") {
+      isAdminAuthenticated = true; currentUserId = null; editingUserId = null; setContainerMode(false);
+      $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
+      toggleOrderSlotsPanel(false); syncOrderSlots12UI(); renderAdminTable();
+      await withLoading(() => pullFromCloud(false, { bypassCooldown: true }), "Memuat Dashboard Admin...", "Menyinkronkan data terbaru");
+    } else if (session?.role === "user" && session?.userId) {
+      isAdminAuthenticated = false; currentUserId = session.userId;
+      if (getUsers().find(u => u.id === currentUserId)) renderUserDashboard();
+      await withLoading(() => pullFromCloud(false, { bypassCooldown: true }), "Memuat Akun Relawan...", "Menyinkronkan status absensi");
+      if (!currentUserId || !getUsers().find(u => u.id === currentUserId)) logout();
+      else renderUserDashboard();
+    } else {
+      setContainerMode(true); setAuthPage(0);
+      await withLoading(() => pullFromCloud(false, { bypassCooldown: true }), "Memuat Portal Absensi...", "Menghubungkan ke database");
+    }
+    startCloudPolling();
+  })();
 </script>
 </body>
 </html>
