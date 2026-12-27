@@ -2344,5 +2344,52 @@
   restoreSessionOnLoad();
   startCloudPolling();
 </script>
+<script>
+(function () {
+  function forceShowLogin(reason) {
+    const auth = document.getElementById('authSection');
+    const userDash = document.getElementById('userDashboard');
+    const adminDash = document.getElementById('adminDashboard');
+
+    const inUserDash = userDash && !userDash.classList.contains('hidden');
+    const inAdminDash = adminDash && !adminDash.classList.contains('hidden');
+    if (!inUserDash && !inAdminDash && auth) {
+      auth.classList.remove('hidden');
+    }
+
+    // Matikan overlay loading (#globalLoading dan id/class umum) tanpa mengunci display inline
+    document.querySelectorAll('[id*="loading" i], [class*="loading-overlay" i], [id*="loader" i]').forEach(el => {
+      if (el === auth || auth?.contains(el)) return;
+      el.classList.add('hidden');
+    });
+    if (typeof loadingCount === 'number') loadingCount = 0;
+
+    if (reason) {
+      let badge = document.getElementById('dbgBootErr');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'dbgBootErr';
+        badge.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#7f1d1d;color:#fff;font:12px/1.4 monospace;padding:8px 10px;border-radius:8px;word-break:break-word;';
+        document.body.appendChild(badge);
+      }
+      badge.textContent = 'Boot fallback: ' + reason;
+    }
+  }
+
+  window.addEventListener('error', (e) => {
+    forceShowLogin((e.message || 'JS Error') + ' @ ' + (e.lineno || '?'));
+  });
+  window.addEventListener('unhandledrejection', (e) => {
+    forceShowLogin('Promise: ' + (e.reason?.message || e.reason || 'rejected'));
+  });
+
+  // Paksa lepas loading maksimal 1.5 detik setelah DOM siap
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => setTimeout(() => forceShowLogin(''), 1500));
+  } else {
+    setTimeout(() => forceShowLogin(''), 1500);
+  }
+})();
+</script>
 </body>
 </html>
