@@ -264,6 +264,12 @@
       background: #ffffff; overflow: hidden; position: relative; z-index: 2;
       box-shadow: 0 8px 24px rgba(11, 31, 68, 0.06);
     }
+    /* Background tampilan kartu relawan 60% transparan */
+    #userDashboard.card {
+      background: rgba(255, 255, 255, 0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
     .card h2 { margin: 0 0 6px; font-size: var(--fs-heading); color: var(--mbg-navy); text-align: center; }
 
     .verified-name {
@@ -283,9 +289,6 @@
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
     .btn-primary { background: linear-gradient(135deg, var(--mbg-navy) 0%, var(--mbg-navy-2) 100%); color: #fff; }
-    .btn-excel { background: var(--mbg-green); color: #fff; }
-    .btn-xlsx { background: #145a32; color: #fff; }
-    .btn-pdf { background: #8e1b1b; color: #fff; }
     .btn-blue { background: var(--mbg-navy-2); color: #fff; }
     .btn-orange { background: #d99e26; color: var(--mbg-navy); box-shadow: 0 4px 12px rgba(217, 158, 38, 0.22); }
     .btn-dark { background: var(--mbg-navy); color: var(--mbg-gold-soft); border: 1px solid var(--mbg-gold); }
@@ -294,52 +297,37 @@
     .btn-sm { width: auto; padding: 6px 9px; font-size: var(--fs-xs); white-space: nowrap; }
     .action-btns { display: inline-flex; gap: 5px; flex-wrap: nowrap; justify-content: center; align-items: center; }
 
-    .order-slots-card { background: var(--mbg-surface); border: 1px solid var(--mbg-border); border-left: 4px solid var(--mbg-navy); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 12px; }
-    .order-slots-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
-    .order-slots-title { font-size: var(--fs-sm); font-weight: 800; color: var(--mbg-navy); }
-    .order-slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
-    .order-slot-item { background: #fff; border: 1px solid var(--mbg-border); border-radius: 8px; padding: 8px 10px; }
-    .order-slot-item.is-custom-slot { border-color: var(--mbg-gold); background: var(--mbg-gold-soft); }
-    .order-slot-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
-    .order-slot-head label { margin-bottom: 0; font-size: var(--fs-xs); }
-    .btn-del-slot { width: auto; padding: 1px 6px; font-size: 11px; line-height: 1.2; border-radius: 5px; background: var(--mbg-red-soft); color: var(--mbg-red); border: 1px solid #f0b5b5; flex-shrink: 0; }
-    .btn-del-slot:hover { background: var(--mbg-red); color: #fff; }
-    .order-slot-item select { margin-bottom: 0; padding: 7px 9px; font-size: var(--fs-sm); }
-    .order-slots-empty { grid-column: 1 / -1; text-align: center; font-size: var(--fs-xs); color: var(--mbg-muted); background: #fff; border: 1px dashed var(--mbg-border); border-radius: 8px; padding: 12px; }
-    .order-slots-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-
-    .table-action-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-    .table-meta-hint { font-size: var(--fs-xs); color: var(--mbg-muted); font-weight: 600; }
-    .btn-reset-timer { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: var(--fs-sm); border-radius: 8px; background: #d99e26; color: var(--mbg-navy); border: 1px solid #b57e12; }
-    .btn-reset-timer svg { width: 16px; height: 16px; flex-shrink: 0; }
-
-    .admin-export-footer { display: flex; justify-content: flex-end; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--mbg-border); }
-    .btn-print-only { width: 48px; height: 44px; padding: 0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--mbg-navy) 0%, var(--mbg-navy-2) 100%); color: #ffffff; border: 1.5px solid rgba(207, 164, 70, 0.8); box-shadow: 0 6px 16px rgba(11, 31, 68, 0.18); flex-shrink: 0; }
-    .btn-print-only svg { width: 22px; height: 22px; display: block; }
-
-    .format-picker-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
-    .format-choice-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 9px; border: 1.5px solid rgba(11, 31, 68, 0.2); background: rgba(255, 255, 255, 0.78); color: var(--mbg-navy); text-align: left; }
-    .format-choice-btn .fmt-title { font-size: var(--fs-sm); font-weight: 800; }
-    .format-choice-btn .fmt-sub { font-size: var(--fs-xs); color: var(--mbg-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .format-choice-btn.is-active { background: var(--mbg-navy); color: #ffffff; border-color: var(--mbg-navy); }
-    .format-choice-btn.is-active .fmt-sub { color: var(--mbg-gold-soft); }
-
-    .div-stack { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; gap: 1px; }
+    .div-upper { text-transform: uppercase; }
+    .div-stack { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; gap: 1px; text-transform: uppercase; }
     .div-stack-dash { display: inline-block; font-size: 9.5px; font-weight: 600; opacity: 0.85; line-height: 1; }
     .sched-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; font-variant-numeric: tabular-nums; }
     .stack-gap > * + * { margin-top: 10px; }
 
-    .lock-alert { background: var(--mbg-red-soft); border: 1.5px solid var(--mbg-red); border-left: 5px solid var(--mbg-red); color: var(--mbg-red); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; font-size: var(--fs-sm); line-height: 1.45; text-align: center; }
-    .lock-alert .lock-title { font-weight: 800; font-size: var(--fs-base); margin-bottom: 4px; }
-    .lock-alert .countdown-red { font-size: clamp(18px, 2vw, 22px); font-weight: 900; letter-spacing: 1px; font-variant-numeric: tabular-nums; margin: 6px 0; }
-
     .hidden { display: none !important; }
 
-    .status-box { background: var(--mbg-gold-soft); padding: 16px; border-radius: var(--radius-md); text-align: center; margin-bottom: 16px; border: 1px solid #e7d5a5; border-left: 5px solid var(--mbg-navy); }
-    .security-shift-box { background: #fff; border: 1.5px solid var(--mbg-navy-2); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; }
-    .security-shift-box select { margin-bottom: 8px; }
-    .security-sync-note { font-size: var(--fs-xs); color: var(--mbg-navy-2); background: #eef3f9; border-radius: 6px; padding: 7px 9px; line-height: 1.4; }
-    .rule-note { font-size: var(--fs-sm); color: var(--mbg-navy); background: #eef3f9; border: 1px solid var(--mbg-border); border-radius: 8px; padding: 8px 10px; margin-top: 10px; font-variant-numeric: tabular-nums; line-height: 1.45; }
+    /* Background kotak status relawan transparan 70% */
+    .status-box {
+      background: rgba(253, 246, 228, 0.3);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      padding: 16px;
+      border-radius: var(--radius-md);
+      text-align: center;
+      margin-bottom: 16px;
+      border: 1px solid rgba(231, 213, 165, 0.85);
+      border-left: 5px solid var(--mbg-navy);
+    }
+    .rule-note {
+      font-size: var(--fs-sm);
+      color: var(--mbg-navy);
+      background: rgba(238, 243, 249, 0.65);
+      border: 1px solid var(--mbg-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-top: 10px;
+      font-variant-numeric: tabular-nums;
+      line-height: 1.45;
+    }
     .note { font-size: var(--fs-sm); color: var(--mbg-muted); text-align: center; margin: 18px 0 0; }
 
     .admin-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
@@ -407,7 +395,6 @@
       border-top: 4px solid var(--mbg-gold);
     }
 
-    /* Modal Jadwal Divisi: background transparan 80% + tombol X di pojok kanan atas */
     #modalJadwalDivisi .modal-card {
       background: rgba(255, 255, 255, 0.8);
       backdrop-filter: blur(8px);
@@ -429,6 +416,32 @@
     }
 
     .export-preview-box { background: rgba(255, 255, 255, 0.72); border: 1px solid var(--mbg-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: var(--fs-xs); color: var(--mbg-navy); line-height: 1.5; }
+    .format-picker-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+    .format-choice-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 10px 12px; border-radius: 9px; border: 1.5px solid rgba(11, 31, 68, 0.2); background: rgba(255, 255, 255, 0.78); color: var(--mbg-navy); text-align: left; }
+    .format-choice-btn .fmt-title { font-size: var(--fs-sm); font-weight: 800; }
+    .format-choice-btn .fmt-sub { font-size: var(--fs-xs); color: var(--mbg-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .format-choice-btn.is-active { background: var(--mbg-navy); color: #ffffff; border-color: var(--mbg-navy); }
+    .format-choice-btn.is-active .fmt-sub { color: var(--mbg-gold-soft); }
+
+    .table-action-bar { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+    .table-meta-hint { font-size: var(--fs-xs); color: var(--mbg-muted); font-weight: 600; }
+    .btn-reset-timer { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: var(--fs-sm); border-radius: 8px; background: #d99e26; color: var(--mbg-navy); border: 1px solid #b57e12; }
+    .btn-reset-timer svg { width: 16px; height: 16px; flex-shrink: 0; }
+    .admin-export-footer { display: flex; justify-content: flex-end; align-items: center; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--mbg-border); }
+    .btn-print-only { width: 48px; height: 44px; padding: 0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; background: linear-gradient(135deg, var(--mbg-navy) 0%, var(--mbg-navy-2) 100%); color: #ffffff; border: 1.5px solid rgba(207, 164, 70, 0.8); box-shadow: 0 6px 16px rgba(11, 31, 68, 0.18); flex-shrink: 0; }
+    .btn-print-only svg { width: 22px; height: 22px; display: block; }
+
+    .order-slots-card { background: var(--mbg-surface); border: 1px solid var(--mbg-border); border-left: 4px solid var(--mbg-navy); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 12px; }
+    .order-slots-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+    .order-slots-title { font-size: var(--fs-sm); font-weight: 800; color: var(--mbg-navy); }
+    .order-slots-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .order-slot-item { background: #fff; border: 1px solid var(--mbg-border); border-radius: 8px; padding: 8px 10px; }
+    .order-slot-head { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-bottom: 4px; }
+    .order-slot-head label { margin-bottom: 0; font-size: var(--fs-xs); }
+    .btn-del-slot { width: auto; padding: 1px 6px; font-size: 11px; line-height: 1.2; border-radius: 5px; background: var(--mbg-red-soft); color: var(--mbg-red); border: 1px solid #f0b5b5; flex-shrink: 0; }
+    .order-slot-item select { margin-bottom: 0; padding: 7px 9px; font-size: var(--fs-sm); }
+    .order-slots-empty { grid-column: 1 / -1; text-align: center; font-size: var(--fs-xs); color: var(--mbg-muted); background: #fff; border: 1px dashed var(--mbg-border); border-radius: 8px; padding: 12px; }
+    .order-slots-actions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
     .sched-grid { display: grid; gap: 10px; margin-bottom: 14px; }
     .sched-row { display: grid; grid-template-columns: 1fr 118px 98px auto; gap: 8px; align-items: center; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--mbg-border); background: var(--mbg-surface); }
@@ -447,7 +460,7 @@
 
     .gps-info { font-size: var(--fs-sm); background: var(--mbg-gold-soft); border: 1px solid #e4cf9b; padding: 9px 12px; border-radius: 8px; margin: 12px 0; color: var(--mbg-navy); text-align: left; }
 
-    .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--mbg-border); background: rgba(255, 255, 255, 0.85); }
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--mbg-border); background: rgba(255, 255, 255, 0.72); }
     table { width: 100%; border-collapse: collapse; font-size: var(--fs-table); background: transparent; }
     th, td { border: 1px solid var(--mbg-border); padding: clamp(6px, 0.7vw, 9px) clamp(5px, 0.6vw, 8px); text-align: center; vertical-align: middle; }
     th { background: var(--mbg-navy); color: #fff; border-bottom: 2px solid var(--mbg-gold); white-space: nowrap; }
@@ -653,7 +666,7 @@
   <div id="userDashboard" class="card hidden">
     <div id="dashNama" class="verified-name"></div>
     <div class="status-box">
-      <div id="dashShift" style="font-weight:700; margin-bottom:6px; color:var(--mbg-navy);"></div>
+      <div id="dashShift" class="div-upper" style="font-weight:700; margin-bottom:6px; color:var(--mbg-navy);"></div>
       <div>Status Hari Ini: <span id="dashStatus" class="badge bg-wait">Belum Hadir</span></div>
       <div style="margin-top:8px; font-size:var(--fs-sm); font-variant-numeric:tabular-nums;">
         Masuk: <strong id="dashMasuk">00:00:00</strong> &bull; Pulang: <strong id="dashPulang">00:00:00</strong>
@@ -1010,7 +1023,7 @@
   const ADMIN_CREDS_KEY = "sppg_admin_creds", DIVISION_SCHEDULES_KEY = "sppg_division_schedules", DELETED_DIVISIONS_KEY = "sppg_deleted_divisions";
   const ADMIN_ORDER_SLOTS_KEY = "sppg_admin_order_slots_13_v1", PENDING_META_KEY = "sppg_pending_meta_queue";
   const USERS_STORAGE_KEY = "sppg_users", SESSION_KEY = "sppg_active_session_v1", SESSION_GRACE_MS = 60 * 1000;
-  const SESSION_LOGOUT_FLAG_KEY = "sppg_session_logged_out_v1", SYNC_CHANNEL_NAME = "sppg_realtime_sync";
+  const SESSION_LOGOUT_FLAG_KEY = "sppg_session_logged_out_v1";
   const EARLY_MINUTES = 15, LATE_TOLERANCE_MINUTES = 5, LATE_WINDOW_MINUTES = 66;
   const PHOTO_34_CONFIG = { ratioW: 3, ratioH: 4, minWidth: 360, maxWidth: 600, maxBytes: 145 * 1024, qualities: [0.82, 0.74, 0.66, 0.58] };
   const PAPER_SPECS = {
@@ -1091,10 +1104,12 @@
     }
     return { isSecurity: false, base: clean || '-', shift: '', single: clean || '-' };
   }
-  const formatShiftLabelDisplay = (name, isSecurity, securityShiftCode) => parseDivisionParts(name, isSecurity, securityShiftCode).single;
+  const formatDivisionDisplayText = str => String(str || '').toUpperCase();
+  const formatShiftLabelDisplay = (name, isSecurity, securityShiftCode) => formatDivisionDisplayText(parseDivisionParts(name, isSecurity, securityShiftCode).single);
   function renderDivisionHtml(rawName, isSecurity, securityShiftCode) {
     const p = parseDivisionParts(rawName, isSecurity, securityShiftCode);
-    return !p.isSecurity ? escapeHtml(p.base) : `<span class="div-stack"><span>${escapeHtml(p.base)}</span><span class="div-stack-dash">-</span><span>${escapeHtml(p.shift)}</span></span>`;
+    if (!p.isSecurity) return `<span class="div-upper">${escapeHtml(formatDivisionDisplayText(p.base))}</span>`;
+    return `<span class="div-stack"><span>${escapeHtml(formatDivisionDisplayText(p.base))}</span><span class="div-stack-dash">-</span><span>${escapeHtml(formatDivisionDisplayText(p.shift))}</span></span>`;
   }
 
   const DEFAULT_DIVISION_SCHEDULES = {
@@ -1158,7 +1173,7 @@
   }
   function syncOrderSlots12UI(slots = getOrderSlots12()) {
     buildOrderSlots12Grid(slots);
-    const entries = Object.entries(DIVISION_SCHEDULES), opts = entries.map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(v.name)}</option>`).join('');
+    const entries = Object.entries(DIVISION_SCHEDULES), opts = entries.map(([k, v]) => `<option value="${escapeHtml(k)}">${escapeHtml(formatDivisionDisplayText(v.name))}</option>`).join('');
     for (let i = 1; i <= slots.length; i++) { const sel = $(`orderSlot${i}`); if (sel) { sel.innerHTML = opts; sel.value = DIVISION_SCHEDULES[slots[i - 1]] ? slots[i - 1] : (entries[0]?.[0] || ''); } }
   }
   function hapusSlotPrioritas(index) { if (!isAdminAuthenticated) return; const s = getOrderSlots12(); s.splice(index, 1); saveOrderSlots12(s); renderAdminTable(); }
@@ -1211,6 +1226,18 @@
   function handleNativePhotoCaptured(input) {
     const file = input?.files?.[0]; if (!file) return;
     convertImageFileTo34Compressed(file).then(shot => { pendingAbsenPhotoData = shot.dataUrl; const p = $('nativePhotoPreview'); if (p) { p.src = shot.dataUrl; p.classList.remove('hidden'); } $('nativePhotoHint')?.classList.add('hidden'); $('btnUlangFoto')?.classList.remove('hidden'); $('btnBukaKameraHp')?.classList.add('hidden'); setAbsenSaveButtonVisible(true); });
+  }
+
+  async function resolveAreaNameFromGPS(lat, lon) {
+    try {
+      const res = await fetchWithTimeout(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=16`, { headers: { Accept: 'application/json' } }, 4500);
+      const data = await res.json();
+      const addr = data?.address || {};
+      const parts = [addr.village || addr.suburb || addr.hamlet || addr.neighbourhood, addr.city_district || addr.district || addr.municipality, addr.county || addr.city || addr.state_district].filter(Boolean);
+      return parts.length ? [...new Set(parts)].slice(0, 3).join(', ') : (data?.display_name ? String(data.display_name).split(',').slice(0, 3).join(',').trim() : 'Lokasi GPS');
+    } catch {
+      return 'Lokasi GPS';
+    }
   }
 
   function setCloudPill(text, isPending = false) {
@@ -1355,12 +1382,30 @@
     const sched = getSchedule(user), st = getStatusStyle(user.status);
     setContainerMode(true); $('authSection').classList.add('hidden'); $('adminDashboard').classList.add('hidden'); $('userDashboard').classList.remove('hidden');
     $('dashNama').innerHTML = `<span>${escapeHtml(user.nama)}</span>${VERIFIED_BADGE_SVG}`;
-    $('dashShift').textContent = sched.label; $('dashStatus').className = `badge ${st.badge}`; $('dashStatus').textContent = user.status;
+    $('dashShift').textContent = formatDivisionDisplayText(sched.label); $('dashStatus').className = `badge ${st.badge}`; $('dashStatus').textContent = user.status;
     $('dashMasuk').textContent = user.masuk || '00:00:00'; $('dashPulang').textContent = user.pulang || '00:00:00';
     $('dashAturanJam').textContent = `Rentang Tepat Waktu: ${getRentang(sched.start)} WIB`;
     $('btnAbsenMasuk').classList.toggle('hidden', Boolean(user.masuk)); $('btnAbsenPulang').classList.toggle('hidden', !user.masuk || Boolean(user.pulang));
     const foto = normalizePhotoUrl(user.fotoMasuk); $('dashBuktiMasuk').classList.toggle('hidden', !foto);
-    if (foto) { $('dashFotoMasuk').src = foto; $('dashAreaMasuk').textContent = `Area: ${user.areaLokasiMasuk || '-'}`; $('dashKoordinatMasuk').textContent = user.lokasiMasuk ? `(${user.lokasiMasuk})` : ''; }
+    if (foto) {
+      $('dashFotoMasuk').src = foto;
+      $('dashAreaMasuk').textContent = `Area: ${user.areaLokasiMasuk || 'Lokasi GPS'}`;
+      $('dashKoordinatMasuk').textContent = user.lokasiMasuk ? `(${user.lokasiMasuk})` : '';
+      if ((!user.areaLokasiMasuk || user.areaLokasiMasuk === 'GPS') && user.lokasiMasuk) {
+        const [lat, lon] = String(user.lokasiMasuk).split(',').map(s => s.trim());
+        if (lat && lon) {
+          resolveAreaNameFromGPS(lat, lon).then(name => {
+            if (!name || name === 'Lokasi GPS') return;
+            const latest = getUsers(), idx = latest.findIndex(x => x.id === user.id);
+            if (idx !== -1 && latest[idx].areaLokasiMasuk !== name) {
+              latest[idx].areaLokasiMasuk = name;
+              safeStorageSet(USERS_STORAGE_KEY, JSON.stringify(latest));
+              if ($('dashAreaMasuk')) $('dashAreaMasuk').textContent = `Area: ${name}`;
+            }
+          });
+        }
+      }
+    }
     renderHadirHariIni(users);
   }
   function logout() { clearSession(true); currentUserId = null; isAdminAuthenticated = false; setAuthPage(0); setContainerMode(true); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.add('hidden'); $('authSection').classList.remove('hidden'); }
@@ -1372,9 +1417,25 @@
   function previewFullEditFoto(input) { const f = input?.files?.[0]; if (f) convertImageFileTo34Compressed(f).then(s => { pendingFullFotoData = s.dataUrl; }); }
   function hapusFotoFullEdit() { pendingFullFotoData = null; }
   function simpanEditPenuhRelawan() { const id = $('editFullId').value, users = getUsers(), i = users.findIndex(x => x.id === id); if (i === -1) return; users[i] = { ...users[i], nama: $('editFullNama').value.trim(), email: $('editFullEmail').value.trim().toLowerCase(), masuk: $('editFullMasuk').value.trim() || null, pulang: $('editFullPulang').value.trim() || null, catatan: $('editFullCatatan').value.trim(), areaLokasiMasuk: $('editFullArea').value.trim() || null, lokasiMasuk: $('editFullCoord').value.trim() || null, fotoMasuk: pendingFullFotoData !== undefined ? pendingFullFotoData : users[i].fotoMasuk }; saveUsers(users); toggleModal('modalEditRelawan', false); renderAdminTable(); }
-  function bukaModalAbsenMasuk() { pendingAbsenPhotoData = null; setNativeCameraFacing(currentFacingMode); toggleModal('modalAbsenMasuk', true); navigator.geolocation?.getCurrentPosition(p => { currentGPS = `${p.coords.latitude.toFixed(6)}, ${p.coords.longitude.toFixed(6)}`; $('gpsStatusBox').textContent = currentGPS; }, () => { $('gpsStatusBox').textContent = "GPS tidak tersedia"; }); }
+  function bukaModalAbsenMasuk() {
+    pendingAbsenPhotoData = null; currentAreaName = null; setNativeCameraFacing(currentFacingMode); toggleModal('modalAbsenMasuk', true);
+    navigator.geolocation?.getCurrentPosition(async p => {
+      const lat = p.coords.latitude.toFixed(6), lon = p.coords.longitude.toFixed(6);
+      currentGPS = `${lat}, ${lon}`;
+      $('gpsStatusBox').textContent = `Mencari nama lokasi (${currentGPS})...`;
+      currentAreaName = await resolveAreaNameFromGPS(lat, lon);
+      $('gpsStatusBox').textContent = `${currentAreaName} (${currentGPS})`;
+    }, () => { $('gpsStatusBox').textContent = "GPS tidak tersedia"; });
+  }
   function tutupModalAbsenMasuk() { toggleModal('modalAbsenMasuk', false); }
-  function konfirmasiAbsenMasuk() { if (!pendingAbsenPhotoData) return showToast("Ambil foto dulu.", "error"); const users = getUsers(), i = users.findIndex(u => u.id === currentUserId); if (i === -1) return; const { jam } = getWIBParts(); users[i] = { ...users[i], masuk: jam, status: hitungStatusMasuk(jam, getSchedule(users[i]).start), fotoMasuk: pendingAbsenPhotoData, lokasiMasuk: currentGPS || '-', areaLokasiMasuk: currentAreaName || 'GPS' }; saveUsers(users); tutupModalAbsenMasuk(); renderUserDashboard(); showToast("Absen masuk tersimpan.", "success"); }
+  function konfirmasiAbsenMasuk() {
+    if (!pendingAbsenPhotoData) return showToast("Ambil foto dulu.", "error");
+    const users = getUsers(), i = users.findIndex(u => u.id === currentUserId); if (i === -1) return;
+    const { jam } = getWIBParts();
+    const areaFinal = currentAreaName || (currentGPS ? 'Lokasi GPS' : '-');
+    users[i] = { ...users[i], masuk: jam, status: hitungStatusMasuk(jam, getSchedule(users[i]).start), fotoMasuk: pendingAbsenPhotoData, lokasiMasuk: currentGPS || '-', areaLokasiMasuk: areaFinal };
+    saveUsers(users); tutupModalAbsenMasuk(); renderUserDashboard(); showToast("Absen masuk tersimpan.", "success");
+  }
   function absenPulangUser() { const users = getUsers(), i = users.findIndex(u => u.id === currentUserId); if (i === -1) return; users[i].pulang = getWIBParts().jam; saveUsers(users); renderUserDashboard(); showToast("Absen pulang tersimpan.", "success"); }
   function bukaModalPengaturanAdmin() { toggleModal('modalPengaturanAdmin', true); }
   function simpanPengaturanAdmin() { const c = getAdminCreds(); if ($('cfgCurrentPin').value !== c.pin || $('cfgNewPin').value !== $('cfgConfirmPin').value) return showToast("PIN tidak cocok.", "error"); safeStorageSet(ADMIN_CREDS_KEY, JSON.stringify({ id: $('cfgNewUserId').value.trim() || c.id, pin: $('cfgNewPin').value.trim() })); toggleModal('modalPengaturanAdmin', false); showToast("Tersimpan.", "success"); }
@@ -1409,7 +1470,7 @@
   function bukaModalJadwalDivisi() {
     $('schedEditorList').innerHTML = Object.entries(DIVISION_SCHEDULES).map(([k, v]) => {
       const startVal = normalizeTimeHHMM(v.start) || '08:00', nightVal = normalizeTimeHHMM(v.nightStart) || '20:00', hoursVal = Number(v.workHours) || (v.isSecurity ? 12 : 8);
-      return `<div class="sched-row" data-div-code="${escapeHtml(k)}"><div class="sched-row-body"><div><label for="schedStart_${escapeHtml(k)}">${escapeHtml(v.name)}</label><div class="sched-sub">${v.isSecurity ? '2 Shift (Pagi & Malam)' : '1 Shift Harian'}</div></div><div><label class="sched-sub" for="schedStart_${escapeHtml(k)}">Jam Masuk</label><input id="schedStart_${escapeHtml(k)}" type="time" value="${escapeHtml(startVal)}" onchange="updateSchedRowToleranceInfo('${escapeHtml(k)}')"></div><div><label class="sched-sub" for="schedHours_${escapeHtml(k)}">Durasi (Jam)</label><input id="schedHours_${escapeHtml(k)}" type="number" min="1" max="24" value="${hoursVal}"></div>${v.isSecurity ? `<div class="sched-night-row"><label for="schedNight_${escapeHtml(k)}">Jam Masuk Malam:</label><input id="schedNight_${escapeHtml(k)}" type="time" value="${escapeHtml(nightVal)}" onchange="updateSchedRowToleranceInfo('${escapeHtml(k)}')"></div>` : ''}<div id="schedInfo_${escapeHtml(k)}" class="sched-tolerance-info">${escapeHtml(formatToleranceSummary(startVal, Boolean(v.isSecurity), nightVal))}</div></div><button type="button" class="btn-del-div-row" title="Hapus divisi" onclick="hapusBarisJadwalDivisi('${escapeHtml(k)}')">&times;</button></div>`;
+      return `<div class="sched-row" data-div-code="${escapeHtml(k)}"><div class="sched-row-body"><div><label class="div-upper" for="schedStart_${escapeHtml(k)}">${escapeHtml(formatDivisionDisplayText(v.name))}</label><div class="sched-sub">${v.isSecurity ? '2 Shift (Pagi & Malam)' : '1 Shift Harian'}</div></div><div><label class="sched-sub" for="schedStart_${escapeHtml(k)}">Jam Masuk</label><input id="schedStart_${escapeHtml(k)}" type="time" value="${escapeHtml(startVal)}" onchange="updateSchedRowToleranceInfo('${escapeHtml(k)}')"></div><div><label class="sched-sub" for="schedHours_${escapeHtml(k)}">Durasi (Jam)</label><input id="schedHours_${escapeHtml(k)}" type="number" min="1" max="24" value="${hoursVal}"></div>${v.isSecurity ? `<div class="sched-night-row"><label for="schedNight_${escapeHtml(k)}">Jam Masuk Malam:</label><input id="schedNight_${escapeHtml(k)}" type="time" value="${escapeHtml(nightVal)}" onchange="updateSchedRowToleranceInfo('${escapeHtml(k)}')"></div>` : ''}<div id="schedInfo_${escapeHtml(k)}" class="sched-tolerance-info">${escapeHtml(formatToleranceSummary(startVal, Boolean(v.isSecurity), nightVal))}</div></div><button type="button" class="btn-del-div-row" title="Hapus divisi" onclick="hapusBarisJadwalDivisi('${escapeHtml(k)}')">&times;</button></div>`;
     }).join('');
     toggleModal('modalJadwalDivisi', true);
   }
