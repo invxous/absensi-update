@@ -452,6 +452,92 @@
       border-top: 4px solid var(--mbg-gold);
     }
 
+    /* Modal Jadwal Divisi transparan 70% + opsi lengkap & tombol hapus (x) */
+    #modalJadwalDivisi .modal-card {
+      background: rgba(255, 255, 255, 0.7);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.8);
+      border-top: 4px solid var(--mbg-gold);
+    }
+
+    #modalJadwalDivisi .sched-row {
+      position: relative;
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.78);
+    }
+
+    #modalJadwalDivisi .sched-row-body {
+      display: grid;
+      grid-template-columns: 1fr 120px 92px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    #modalJadwalDivisi .sched-night-row {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 6px;
+      border-top: 1px dashed var(--mbg-border);
+      font-size: var(--fs-xs);
+      color: var(--mbg-navy);
+      font-weight: 700;
+    }
+
+    #modalJadwalDivisi .sched-night-row input[type="time"] {
+      width: auto;
+      min-width: 112px;
+      margin: 0;
+      padding: 5px 8px;
+    }
+
+    #modalJadwalDivisi .sched-tolerance-info {
+      grid-column: 1 / -1;
+      font-size: var(--fs-xs);
+      color: var(--mbg-navy-2);
+      background: rgba(238, 243, 249, 0.85);
+      border-left: 3px solid var(--mbg-navy);
+      border-radius: 6px;
+      padding: 6px 9px;
+      line-height: 1.4;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .btn-del-div-row {
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border-radius: 8px;
+      background: var(--mbg-red-soft);
+      color: var(--mbg-red);
+      border: 1px solid #f0b5b5;
+      font-size: 18px;
+      line-height: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .btn-del-div-row:hover {
+      background: var(--mbg-red);
+      color: #ffffff;
+    }
+
+    @media (max-width: 560px) {
+      #modalJadwalDivisi .sched-row-body {
+        grid-template-columns: 1fr 1fr;
+      }
+      #modalJadwalDivisi .sched-row-body > div:first-child {
+        grid-column: 1 / -1;
+      }
+    }
+
     .export-preview-box { background: rgba(255, 255, 255, 0.72); border: 1px solid var(--mbg-border); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; font-size: var(--fs-xs); color: var(--mbg-navy); line-height: 1.5; }
 
     .sched-grid { display: grid; gap: 10px; margin-bottom: 14px; }
@@ -938,9 +1024,12 @@
 <div id="modalJadwalDivisi" class="modal-backdrop hidden">
   <div class="modal-card modal-wide" style="text-align:left;">
     <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Pengaturan Jadwal Masuk Semua Divisi</h3>
+    <p class="note" style="margin:0 0 12px;">
+      Toleransi baku: buka <strong>-15 mnt</strong>, tepat waktu <strong>+5 mnt</strong>, batas telat <strong>+66 mnt</strong>.
+    </p>
     <div id="schedEditorList" class="sched-grid"></div>
     <div class="stack-gap">
-      <button class="btn-primary" type="button" onclick="simpanJadwalDivisi()">Simpan &amp; Sinkronkan Semua Divisi</button>
+      <button class="btn-primary" type="button" onclick="simpanJadwalDivisi()">Perbarui</button>
       <button class="btn-outline" type="button" onclick="resetJadwalDivisiDefault()">Kembalikan ke Default</button>
       <button class="btn-red" type="button" onclick="toggleModal('modalJadwalDivisi', false)">Batal</button>
     </div>
@@ -1561,8 +1650,112 @@
   function simpanPengaturanAdmin() { const c = getAdminCreds(); if ($('cfgCurrentPin').value !== c.pin || $('cfgNewPin').value !== $('cfgConfirmPin').value) return showToast("PIN tidak cocok.", "error"); safeStorageSet(ADMIN_CREDS_KEY, JSON.stringify({ id: $('cfgNewUserId').value.trim() || c.id, pin: $('cfgNewPin').value.trim() })); toggleModal('modalPengaturanAdmin', false); showToast("Tersimpan.", "success"); }
   function bukaModalDivisiBaru() { toggleModal('modalDivisiBaru', true); }
   function simpanDivisiBaru() { const n = $('newDivName').value.trim(); if (!n) return; const k = normalizeDivisionCode(n); DIVISION_SCHEDULES[k] = { name: n, start: $('newDivStart').value || '08:00', workHours: Number($('newDivHours').value) || 8, isSecurity: $('newDivTwoShift').checked, isCustom: true }; safeStorageSet(DIVISION_SCHEDULES_KEY, JSON.stringify(DIVISION_SCHEDULES)); toggleModal('modalDivisiBaru', false); }
-  function bukaModalJadwalDivisi() { $('schedEditorList').innerHTML = Object.entries(DIVISION_SCHEDULES).map(([k, v]) => `<div class="sched-row"><div><label>${escapeHtml(v.name)}</label></div><div><input id="schedStart_${k}" type="time" value="${v.start}"></div><div><input id="schedHours_${k}" type="number" value="${v.workHours}"></div><div>-</div></div>`).join(''); toggleModal('modalJadwalDivisi', true); }
-  function simpanJadwalDivisi() { Object.keys(DIVISION_SCHEDULES).forEach(k => { const s = $(`schedStart_${k}`)?.value; if (s) DIVISION_SCHEDULES[k].start = s; }); safeStorageSet(DIVISION_SCHEDULES_KEY, JSON.stringify(DIVISION_SCHEDULES)); toggleModal('modalJadwalDivisi', false); renderAdminTable(); }
+
+  function formatToleranceSummary(startHHMM, isSecurity = false, nightHHMM = '20:00') {
+    const toMin = (hhmm) => {
+      const m = String(hhmm || '08:00').match(/^(\d{1,2}):([0-5]\d)$/);
+      return m ? Number(m[1]) * 60 + Number(m[2]) : 480;
+    };
+    const fmt = (min) => {
+      const norm = ((min % 1440) + 1440) % 1440;
+      return `${String(Math.floor(norm / 60)).padStart(2, '0')}:${String(norm % 60).padStart(2, '0')}`;
+    };
+    const baseStart = toMin(startHHMM);
+    const pagiInfo = `Buka ${fmt(baseStart - EARLY_MINUTES)} • Tepat ${fmt(baseStart)}–${fmt(baseStart + LATE_TOLERANCE_MINUTES)} • Batas telat ${fmt(baseStart + LATE_WINDOW_MINUTES)} WIB`;
+    if (!isSecurity) return pagiInfo;
+    const nightStart = toMin(nightHHMM || '20:00');
+    const malamInfo = `Malam: buka ${fmt(nightStart - EARLY_MINUTES)} • Tepat ${fmt(nightStart)}–${fmt(nightStart + LATE_TOLERANCE_MINUTES)} • Batas telat ${fmt(nightStart + LATE_WINDOW_MINUTES)} WIB`;
+    return `Pagi: ${pagiInfo} | ${malamInfo}`;
+  }
+  function updateSchedRowToleranceInfo(code) {
+    const startVal = $(`schedStart_${code}`)?.value || '08:00';
+    const nightEl = $(`schedNight_${code}`);
+    const isSec = Boolean(nightEl);
+    const nightVal = nightEl?.value || '20:00';
+    const infoEl = $(`schedInfo_${code}`);
+    if (infoEl) infoEl.textContent = formatToleranceSummary(startVal, isSec, nightVal);
+  }
+  function hapusBarisJadwalDivisi(code) {
+    if (!isAdminAuthenticated) return;
+    const keys = Object.keys(DIVISION_SCHEDULES);
+    if (keys.length <= 1) return showToast("Minimal harus ada 1 divisi tersisa.", "error");
+    const divName = DIVISION_SCHEDULES[code]?.name || code;
+    if (!confirm(`Hapus divisi "${divName}" dari pengaturan jadwal?`)) return;
+
+    delete DIVISION_SCHEDULES[code];
+    setDeletedDivisions([...getDeletedDivisions(), code]);
+
+    const fallbackCode = Object.keys(DIVISION_SCHEDULES)[0];
+    const users = getUsers();
+    let changed = false;
+    const updatedUsers = users.map((u) => {
+      if (normalizeDivisionCode(u.divisionCode) === code) {
+        changed = true;
+        return { ...u, divisionCode: fallbackCode, divisi: DIVISION_SCHEDULES[fallbackCode]?.name || fallbackCode };
+      }
+      return u;
+    });
+    if (changed) saveUsers(updatedUsers);
+
+    safeStorageSet(DIVISION_SCHEDULES_KEY, JSON.stringify(DIVISION_SCHEDULES));
+    saveOrderSlots12(getOrderSlots12().filter((c) => c !== code));
+    bukaModalJadwalDivisi();
+    renderAdminTable();
+    showToast(`Divisi "${divName}" dihapus. Klik "Perbarui" untuk menyimpan ke cloud.`, "success");
+  }
+  function bukaModalJadwalDivisi() {
+    const entries = Object.entries(DIVISION_SCHEDULES);
+    $('schedEditorList').innerHTML = entries.map(([k, v]) => {
+      const startVal = normalizeTimeHHMM(v.start) || '08:00';
+      const nightVal = normalizeTimeHHMM(v.nightStart) || '20:00';
+      const hoursVal = Number(v.workHours) || (v.isSecurity ? 12 : 8);
+      const infoText = formatToleranceSummary(startVal, Boolean(v.isSecurity), nightVal);
+      return `
+        <div class="sched-row" data-div-code="${escapeHtml(k)}">
+          <div class="sched-row-body">
+            <div>
+              <label for="schedStart_${escapeHtml(k)}">${escapeHtml(v.name)}</label>
+              <div class="sched-sub">${v.isSecurity ? '2 Shift (Pagi & Malam)' : '1 Shift Harian'}</div>
+            </div>
+            <div>
+              <label class="sched-sub" for="schedStart_${escapeHtml(k)}">Jam Masuk</label>
+              <input id="schedStart_${escapeHtml(k)}" type="time" value="${escapeHtml(startVal)}" onchange="updateSchedRowToleranceInfo('${escapeHtml(k)}')">
+            </div>
+            <div>
+              <label class="sched-sub" for="schedHours_${escapeHtml(k)}">Durasi (Jam)</label>
+              <input id="schedHours_${escapeHtml(k)}" type="number" min="1" max="24" value="${hoursVal}">
+            </div>
+            ${v.isSecurity ? `
+              <div class="sched-night-row">
+                <label for="schedNight_${escapeHtml(k)}">Jam Masuk Malam:</label>
+                <input id="schedNight_${escapeHtml(k)}" type="time" value="${escapeHtml(nightVal)}" onchange="updateSchedRowToleranceInfo('${escapeHtml(k)}')">
+              </div>
+            ` : ''}
+            <div id="schedInfo_${escapeHtml(k)}" class="sched-tolerance-info">${escapeHtml(infoText)}</div>
+          </div>
+          <button type="button" class="btn-del-div-row" title="Hapus divisi" aria-label="Hapus ${escapeHtml(v.name)}" onclick="hapusBarisJadwalDivisi('${escapeHtml(k)}')">&times;</button>
+        </div>
+      `;
+    }).join('');
+    toggleModal('modalJadwalDivisi', true);
+  }
+  function simpanJadwalDivisi() {
+    Object.keys(DIVISION_SCHEDULES).forEach((k) => {
+      const startVal = normalizeTimeHHMM($(`schedStart_${k}`)?.value);
+      const hoursVal = Number($(`schedHours_${k}`)?.value);
+      if (startVal) DIVISION_SCHEDULES[k].start = startVal;
+      if (hoursVal >= 1 && hoursVal <= 24) DIVISION_SCHEDULES[k].workHours = hoursVal;
+      if (DIVISION_SCHEDULES[k].isSecurity) {
+        const nightVal = normalizeTimeHHMM($(`schedNight_${k}`)?.value);
+        if (nightVal) DIVISION_SCHEDULES[k].nightStart = nightVal;
+      }
+    });
+    safeStorageSet(DIVISION_SCHEDULES_KEY, JSON.stringify(DIVISION_SCHEDULES));
+    pushMetaToCloud({ schedules: DIVISION_SCHEDULES, deletedDivisions: getDeletedDivisions() });
+    toggleModal('modalJadwalDivisi', false);
+    renderAdminTable();
+    showToast("Jadwal divisi diperbarui.", "success");
+  }
   function resetJadwalDivisiDefault() { DIVISION_SCHEDULES = { ...DEFAULT_DIVISION_SCHEDULES }; safeStorageSet(DIVISION_SCHEDULES_KEY, JSON.stringify(DIVISION_SCHEDULES)); bukaModalJadwalDivisi(); }
 
   async function restoreSessionOnLoad() {
