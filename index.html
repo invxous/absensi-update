@@ -64,31 +64,34 @@
       border-radius: var(--radius-lg);
       border: 1px solid var(--mbg-border);
       box-shadow: var(--shadow-card);
+      position: relative;
     }
 
     .container.auth-mode {
       max-width: 440px;
       min-height: 100dvh;
-      padding: 0;
+      padding: 18px 14px 24px;
       border-radius: 0;
       background: #ffffff;
       border: none;
       box-shadow: 0 18px 48px rgba(15, 35, 66, 0.12);
       overflow: hidden;
       position: relative;
+      isolation: isolate;
     }
 
+    /* Lingkaran dekoratif selalu di lapisan paling belakang & tidak pernah menumpuk di atas konten/tombol */
     .container.auth-mode::before {
       content: "";
       position: fixed;
-      left: -95px;
-      bottom: -65px;
+      left: -135px;
+      bottom: -115px;
       width: 240px;
       height: 240px;
       border-radius: 50%;
       background: transparent;
-      border: 14px solid rgba(209, 176, 108, 0.34);
-      box-shadow: inset 0 0 0 10px rgba(23, 50, 93, 0.08);
+      border: 12px solid rgba(209, 176, 108, 0.22);
+      box-shadow: inset 0 0 0 8px rgba(23, 50, 93, 0.05);
       pointer-events: none;
       z-index: 0;
     }
@@ -96,24 +99,29 @@
     .container.auth-mode::after {
       content: "";
       position: fixed;
-      right: -115px;
-      bottom: 42px;
+      right: -155px;
+      bottom: -40px;
       width: 250px;
       height: 250px;
       border-radius: 50%;
       background: transparent;
-      border: 22px solid rgba(23, 50, 93, 0.13);
+      border: 18px solid rgba(23, 50, 93, 0.07);
       pointer-events: none;
       z-index: 0;
     }
 
+    .container.auth-mode > *:not(::before):not(::after) {
+      position: relative;
+      z-index: 2;
+    }
+
     .container.auth-mode > header.app-top-header { display: none; }
 
-    .auth-shell-viewport { position: relative; z-index: 1; overflow: hidden; width: 100%; touch-action: pan-y; user-select: none; }
+    .auth-shell-viewport { position: relative; z-index: 2; overflow: hidden; width: 100%; touch-action: pan-y; user-select: none; }
     .auth-shell-viewport input { user-select: text; }
     .auth-shell-track { display: flex; width: 200%; transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
     .auth-shell-track.dragging { transition: none; }
-    .auth-pane { width: 50%; flex-shrink: 0; padding: 28px 22px 22px; }
+    .auth-pane { width: 50%; flex-shrink: 0; padding: 14px 8px 10px; background: #ffffff; }
     .auth-pane.is-hidden-pane { visibility: hidden; pointer-events: none; }
     .auth-shell-viewport.dragging .auth-pane { visibility: visible; }
 
@@ -130,6 +138,7 @@
     .form-card {
       background: #ffffff; border: 1px solid #eef2f6; border-radius: 18px;
       padding: 24px 20px 20px; box-shadow: 0 10px 28px rgba(15, 35, 66, 0.08); margin-top: 16px;
+      position: relative; z-index: 2;
     }
 
     .badge-pill {
@@ -154,6 +163,24 @@
     .input-box input { width: 100%; border: none; outline: none; background: transparent; padding: 12px 10px; font-size: 13.5px; color: #111827; margin: 0; box-shadow: none; }
     .input-box input::placeholder { color: #6b7280; }
     .input-action { width: auto; border: none; background: transparent; color: #6b7280; padding: 0 10px; cursor: pointer; display: inline-flex; align-items: center; font-size: 14px; }
+
+    /* Masking PIN Admin */
+    .pin-mask-wrap {
+      position: relative; flex: 1; display: flex; align-items: center; min-width: 0;
+    }
+    .pin-mask-wrap input.pin-secret-input {
+      position: relative; z-index: 2; color: transparent; caret-color: #111827;
+      -webkit-text-fill-color: transparent; background: transparent;
+    }
+    .pin-mask-wrap.is-revealed input.pin-secret-input {
+      color: #111827; -webkit-text-fill-color: #111827;
+    }
+    .pin-mask-overlay {
+      position: absolute; left: 10px; right: 10px; top: 50%; transform: translateY(-50%);
+      z-index: 1; pointer-events: none; font-size: 15px; letter-spacing: 0.25em;
+      color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .pin-mask-wrap.is-revealed .pin-mask-overlay { display: none; }
 
     .forgot-row { display: flex; justify-content: flex-end; margin: -4px 0 16px; }
     .forgot-link { width: auto; background: none; border: none; padding: 0; font-size: 12.5px; font-weight: 700; color: #1b3661; cursor: pointer; }
@@ -180,7 +207,6 @@
     .footer-copy { text-align: center; padding: 18px 14px 10px; font-size: 12px; color: #4b5563; line-height: 1.55; }
     .footer-copy strong { font-weight: 700; color: #374151; }
 
-    /* Panel Admin Login override */
     #formAdminLogin .brand-header { margin-bottom: 12px; }
     #formAdminLogin .brand-portal-label { font-size: 12.5px; font-weight: 500; color: #6b7280; letter-spacing: 0; text-transform: none; }
     #formAdminLogin .form-card { margin-top: 14px; padding: 22px 20px 18px; }
@@ -255,15 +281,18 @@
 
     .card {
       width: 100%; max-width: 470px; margin: 0 auto; padding: clamp(18px, 3vw, 26px) clamp(16px, 3vw, 24px);
-      border: 1px solid var(--mbg-border); border-top: 4px solid var(--mbg-navy); border-radius: var(--radius-lg); background: var(--mbg-surface); overflow: hidden;
+      border: 1px solid var(--mbg-border); border-top: 4px solid var(--mbg-navy); border-radius: var(--radius-lg);
+      background: #ffffff; overflow: hidden; position: relative; z-index: 2;
+      box-shadow: 0 8px 24px rgba(11, 31, 68, 0.06);
     }
     .card h2 { margin: 0 0 6px; font-size: var(--fs-heading); color: var(--mbg-navy); text-align: center; }
 
+    /* Centering presisi nama + badge verifikasi */
     .verified-name {
-      display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin: 0 0 10px;
+      display: flex; align-items: center; justify-content: center; gap: 7px; width: 100%; margin: 0 0 14px;
       font-size: var(--fs-heading); font-weight: 800; color: var(--mbg-navy); text-align: center; line-height: 1.3;
     }
-    .verified-name > span:first-child { padding-left: 28px; }
+    .verified-name > span:first-child { padding-left: 0; }
     .verified-badge { width: 22px; height: 22px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; }
     .verified-badge svg { width: 100%; height: 100%; display: block; }
 
@@ -271,7 +300,7 @@
     input, select { width: 100%; padding: clamp(8px, 1vw, 11px) clamp(10px, 1.2vw, 13px); margin-bottom: 14px; border: 1px solid #c5d1df; border-radius: 8px; font-size: var(--fs-base); background: #fff; color: var(--mbg-text); }
     input:focus, select:focus { outline: none; border-color: var(--mbg-navy-2); box-shadow: 0 0 0 3px rgba(15, 52, 115, 0.14); }
 
-    button { width: 100%; padding: clamp(9px, 1vw, 11.5px) 14px; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: var(--fs-base); transition: transform 0.08s ease, filter 0.15s ease; }
+    button { width: 100%; padding: clamp(9.5px, 1.1vw, 12px) 14px; border: none; border-radius: 9px; cursor: pointer; font-weight: 700; font-size: var(--fs-base); transition: transform 0.08s ease, filter 0.15s ease; }
     button:active:not(:disabled) { transform: scale(0.99); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
 
@@ -280,9 +309,9 @@
     .btn-xlsx { background: #145a32; color: #fff; }
     .btn-pdf { background: #8e1b1b; color: #fff; }
     .btn-blue { background: var(--mbg-navy-2); color: #fff; }
-    .btn-orange { background: #d99e26; color: var(--mbg-navy); }
+    .btn-orange { background: #d99e26; color: var(--mbg-navy); box-shadow: 0 4px 12px rgba(217, 158, 38, 0.22); }
     .btn-dark { background: var(--mbg-navy); color: var(--mbg-gold-soft); border: 1px solid var(--mbg-gold); }
-    .btn-red { background: var(--mbg-red); color: #fff; }
+    .btn-red { background: var(--mbg-red); color: #fff; box-shadow: 0 4px 12px rgba(198, 40, 40, 0.2); }
     .btn-outline { background: #fff; color: var(--mbg-navy); border: 1.5px solid var(--mbg-navy); }
     .btn-sm { width: auto; padding: 6px 9px; font-size: var(--fs-xs); white-space: nowrap; }
     .action-btns { display: inline-flex; gap: 5px; flex-wrap: nowrap; justify-content: center; align-items: center; }
@@ -329,7 +358,7 @@
     .div-stack { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; gap: 1px; }
     .div-stack-dash { display: inline-block; font-size: 9.5px; font-weight: 600; opacity: 0.85; line-height: 1; }
     .sched-stack { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; font-variant-numeric: tabular-nums; }
-    .stack-gap > * + * { margin-top: 8px; }
+    .stack-gap > * + * { margin-top: 10px; }
 
     .lock-alert { background: var(--mbg-red-soft); border: 1.5px solid var(--mbg-red); border-left: 5px solid var(--mbg-red); color: var(--mbg-red); border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 14px; font-size: var(--fs-sm); line-height: 1.45; text-align: center; }
     .lock-alert .lock-title { font-weight: 800; font-size: var(--fs-base); margin-bottom: 4px; }
@@ -368,8 +397,10 @@
     .time-ok { color: var(--mbg-green); font-weight: 700; font-variant-numeric: tabular-nums; }
     .time-late { color: var(--mbg-red); font-weight: 700; font-variant-numeric: tabular-nums; }
 
-    .bukti-box { margin: 14px 0; padding: 14px; border: 1.5px dashed var(--mbg-gold); border-radius: var(--radius-md); background: #fff; text-align: center; }
+    .bukti-box { margin: 14px 0 16px; padding: 14px; border: 1.5px dashed var(--mbg-gold); border-radius: var(--radius-md); background: #ffffff; text-align: center; }
     .bukti-box img.preview-lg { width: 180px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 10px; border: 1px solid var(--mbg-border); cursor: pointer; }
+    .bukti-area { font-size: var(--fs-sm); font-weight: 700; color: var(--mbg-navy); margin-top: 10px; line-height: 1.35; }
+    .bukti-coord { font-size: var(--fs-xs); color: var(--mbg-muted); margin-top: 2px; font-variant-numeric: tabular-nums; }
     .thumb { width: 54px; aspect-ratio: 3 / 4; height: auto; object-fit: cover; object-position: center 15%; border-radius: 8px; border: 1px solid var(--mbg-border); cursor: pointer; }
 
     .verif-square-box {
@@ -407,8 +438,8 @@
 
     .gps-info { font-size: var(--fs-sm); background: var(--mbg-gold-soft); border: 1px solid #e4cf9b; padding: 9px 12px; border-radius: 8px; margin: 12px 0; color: var(--mbg-navy); text-align: left; }
 
-    .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--mbg-border); }
-    table { width: 100%; border-collapse: collapse; font-size: var(--fs-table); }
+    .table-wrap { overflow-x: auto; border-radius: var(--radius-md); border: 1px solid var(--mbg-border); background: #ffffff; }
+    table { width: 100%; border-collapse: collapse; font-size: var(--fs-table); background: #ffffff; }
     th, td { border: 1px solid var(--mbg-border); padding: clamp(6px, 0.7vw, 9px) clamp(5px, 0.6vw, 8px); text-align: center; vertical-align: middle; }
     th { background: var(--mbg-navy); color: #fff; border-bottom: 2px solid var(--mbg-gold); white-space: nowrap; }
     .loc-area { font-weight: 700; font-size: var(--fs-table); line-height: 1.35; }
@@ -418,7 +449,7 @@
     .bg-late { background: var(--mbg-red); }
     .bg-wait { background: #6c7d92; }
 
-    .hadir-list-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--mbg-border); }
+    .hadir-list-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--mbg-border); background: #ffffff; }
     .hadir-list-title { font-size: var(--fs-sm); font-weight: 800; color: var(--mbg-navy); margin-bottom: 8px; text-align: center; }
     .hadir-table th, .hadir-table td { padding: 7px 8px; font-size: var(--fs-sm); }
     .hadir-table td:nth-child(2) { text-align: left; font-weight: 600; }
@@ -426,15 +457,15 @@
     .toast {
       position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%) scale(0.95);
       display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px;
-      background: rgba(241, 245, 249, 0.88); color: #000000; border: 1.5px solid rgba(15, 23, 42, 0.22);
+      background: rgba(241, 245, 249, 0.92); color: #000000; border: 1.5px solid rgba(15, 23, 42, 0.22);
       backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); padding: 14px 22px; border-radius: 18px;
       font-size: var(--fs-sm); font-weight: 700; opacity: 0; pointer-events: none;
       transition: opacity 0.2s ease, transform 0.2s ease; z-index: 4000; max-width: min(92vw, 420px); min-width: 148px;
       text-align: center; box-shadow: 0 14px 32px rgba(7, 30, 73, 0.2);
     }
     .toast.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
-    .toast.is-success { background: rgba(230, 244, 236, 0.92); border-color: rgba(27, 122, 67, 0.45); color: #0b2e19; }
-    .toast.is-error { background: rgba(254, 242, 242, 0.96); border-color: rgba(220, 38, 38, 0.45); color: #991b1b; }
+    .toast.is-success { background: rgba(230, 244, 236, 0.95); border-color: rgba(27, 122, 67, 0.45); color: #0b2e19; }
+    .toast.is-error { background: rgba(254, 242, 242, 0.98); border-color: rgba(220, 38, 38, 0.45); color: #991b1b; }
     .toast-icon { width: 34px; height: 34px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900; line-height: 1; flex-shrink: 0; }
     .toast.is-success .toast-icon { background: #1b7a43; color: #ffffff; box-shadow: 0 4px 12px rgba(27, 122, 67, 0.3); }
     .toast.is-error .toast-icon { background: #dc2626; color: #ffffff; box-shadow: 0 4px 14px rgba(220, 38, 38, 0.35); }
@@ -446,7 +477,7 @@
       display: flex; align-items: center; justify-content: center; z-index: 3000;
     }
     .loading-card {
-      width: min(320px, 90vw); background: rgba(255, 255, 255, 0.85); border: 1px solid var(--mbg-border);
+      width: min(320px, 90vw); background: rgba(255, 255, 255, 0.92); border: 1px solid var(--mbg-border);
       border-top: 4px solid var(--mbg-gold); border-radius: var(--radius-lg); padding: 22px 20px;
       display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
     }
@@ -559,7 +590,7 @@
                     <path d="M5.8 15.8c.7-1.3 1.7-2 2.7-2s2 .7 2.7 2M13.5 10.5h4.5M13.5 14h3.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
                   </svg>
                 </span>
-                <input type="text" id="adminIdInput" placeholder="" aria-label="User ID Admin" autocomplete="username">
+                <input type="text" id="adminIdInput" placeholder="" aria-label="User ID Admin" autocomplete="off">
                 <button type="button" class="input-action" title="Hapus User ID" onclick="$('adminIdInput').value='';$('adminIdInput').focus();">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
                     <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.7"/>
@@ -576,7 +607,26 @@
                     <path d="M8.5 10.5V7.5a3.5 3.5 0 0 1 7 0v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
                   </svg>
                 </span>
-                <input type="password" id="adminPinInput" placeholder="" aria-label="PIN / Password" inputmode="numeric" autocomplete="current-password" onkeydown="if(event.key==='Enter'){event.preventDefault();submitLoginAdmin();}">
+                <div id="adminPinMaskWrap" class="pin-mask-wrap">
+                  <input
+                    type="tel"
+                    id="adminPinInput"
+                    class="pin-secret-input"
+                    placeholder=""
+                    aria-label="PIN / Password"
+                    inputmode="numeric"
+                    pattern="[0-9]*"
+                    maxlength="12"
+                    autocomplete="off"
+                    autocorrect="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    data-lpignore="true"
+                    oninput="sanitizeAndMaskAdminPin()"
+                    onkeydown="if(event.key==='Enter'){event.preventDefault();submitLoginAdmin();}"
+                  >
+                  <span id="adminPinMaskOverlay" class="pin-mask-overlay" aria-hidden="true"></span>
+                </div>
                 <button type="button" class="input-action" title="Tampilkan / Sembunyikan PIN" onclick="toggleAdminPinVisibility()">
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                     <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12s-3.5 6.5-9.5 6.5S2.5 12 2.5 12Z" stroke="currentColor" stroke-width="1.7"/>
@@ -643,7 +693,8 @@
     <div id="dashBuktiMasuk" class="bukti-box hidden">
       <div style="font-weight:700; font-size:var(--fs-sm); margin-bottom:8px; color:var(--mbg-navy);">Bukti Absen Masuk Anda (3:4)</div>
       <img id="dashFotoMasuk" class="preview-lg" alt="Foto Absen Masuk" referrerpolicy="no-referrer" onclick="$('lightboxImg').src=this.src;toggleModal('modalLightbox',true)">
-      <div id="dashLokasiMasuk" style="font-size:var(--fs-xs); margin-top:8px;"></div>
+      <div id="dashAreaMasuk" class="bukti-area"></div>
+      <div id="dashKoordinatMasuk" class="bukti-coord"></div>
     </div>
 
     <div id="dashLockAlert" class="lock-alert hidden" role="alert">
@@ -834,10 +885,10 @@
     <input type="text" id="resetAdminNewId" placeholder="Minimal 3 karakter" autocomplete="username">
 
     <label for="resetAdminNewPin">PIN / Password Baru (4–12 digit angka)</label>
-    <input type="password" id="resetAdminNewPin" placeholder="Masukkan PIN baru" inputmode="numeric" maxlength="12">
+    <input type="password" id="resetAdminNewPin" placeholder="Masukkan PIN baru" inputmode="numeric" maxlength="12" autocomplete="new-password">
 
     <label for="resetAdminConfirmPin">Konfirmasi PIN / Password Baru</label>
-    <input type="password" id="resetAdminConfirmPin" placeholder="Ulangi PIN baru" inputmode="numeric" maxlength="12">
+    <input type="password" id="resetAdminConfirmPin" placeholder="Ulangi PIN baru" inputmode="numeric" maxlength="12" autocomplete="new-password">
 
     <div class="stack-gap">
       <button id="btnSimpanResetAdmin" class="btn-primary" type="button" onclick="konfirmasiResetAdmin()">
@@ -926,13 +977,13 @@
   <div class="modal-card" style="text-align:left;">
     <h3 style="margin:0 0 12px; color:var(--mbg-navy); text-align:center;">Pengaturan User ID &amp; PIN Admin</h3>
     <label for="cfgCurrentPin">PIN Admin Saat Ini</label>
-    <input type="password" id="cfgCurrentPin" placeholder="Masukkan PIN aktif" inputmode="numeric">
+    <input type="password" id="cfgCurrentPin" placeholder="Masukkan PIN aktif" inputmode="numeric" autocomplete="current-password">
     <label for="cfgNewUserId">User ID Admin Baru</label>
-    <input type="text" id="cfgNewUserId" placeholder="Contoh: Admin">
+    <input type="text" id="cfgNewUserId" placeholder="Contoh: Admin" autocomplete="username">
     <label for="cfgNewPin">PIN Baru (minimal 4 digit angka)</label>
-    <input type="password" id="cfgNewPin" placeholder="Masukkan PIN baru" inputmode="numeric" maxlength="12">
+    <input type="password" id="cfgNewPin" placeholder="Masukkan PIN baru" inputmode="numeric" maxlength="12" autocomplete="new-password">
     <label for="cfgConfirmPin">Konfirmasi PIN Baru</label>
-    <input type="password" id="cfgConfirmPin" placeholder="Ulangi PIN baru" inputmode="numeric" maxlength="12">
+    <input type="password" id="cfgConfirmPin" placeholder="Ulangi PIN baru" inputmode="numeric" maxlength="12" autocomplete="new-password">
     <div class="stack-gap">
       <button class="btn-primary" type="button" onclick="simpanPengaturanAdmin()">Simpan Perubahan</button>
       <button class="btn-red" type="button" onclick="toggleModal('modalPengaturanAdmin', false)">Batal</button>
@@ -1099,6 +1150,7 @@
 
   let pendingExportFormat = 'PDF', isSyncingCloud = false, lastCloudPushAt = 0, lastManualSyncAt = 0, cloudPollTimer = null;
   let pendingFullFotoData = undefined, pendingAbsenPhotoData = null, loadingCount = 0;
+  let isAdminPinRevealed = false;
 
   const hasCloudApi = () => Boolean(API_URL && !API_URL.includes("GANTI_DENGAN_URL_ANDA"));
   const $ = id => document.getElementById(id);
@@ -1109,9 +1161,31 @@
   };
   const toggleModal = (id, show) => $(id)?.classList.toggle('hidden', !show);
 
-  function toggleAdminPinVisibility() {
+  function sanitizeAndMaskAdminPin() {
     const inp = $('adminPinInput');
-    if (inp) inp.type = inp.type === 'password' ? 'text' : 'password';
+    const overlay = $('adminPinMaskOverlay');
+    if (!inp) return;
+
+    const digitsOnly = String(inp.value || '').replace(/\D+/g, '').slice(0, 12);
+    if (inp.value !== digitsOnly) {
+      inp.value = digitsOnly;
+    }
+    if (overlay) {
+      overlay.textContent = '•'.repeat(digitsOnly.length);
+    }
+  }
+
+  function toggleAdminPinVisibility() {
+    const wrap = $('adminPinMaskWrap');
+    const inp = $('adminPinInput');
+    isAdminPinRevealed = !isAdminPinRevealed;
+
+    if (wrap) wrap.classList.toggle('is-revealed', isAdminPinRevealed);
+    if (inp) {
+      inp.type = isAdminPinRevealed ? 'text' : 'tel';
+      inp.focus();
+    }
+    sanitizeAndMaskAdminPin();
   }
 
   function showLoading(title = "Memproses...", sub = "Mohon tunggu sebentar") {
@@ -1197,6 +1271,7 @@
       safeStorageSet(ADMIN_CREDS_KEY, JSON.stringify({ id: newUserId, pin: newPin }));
       if ($('adminIdInput')) $('adminIdInput').value = newUserId;
       if ($('adminPinInput')) $('adminPinInput').value = '';
+      sanitizeAndMaskAdminPin();
       toggleModal('modalResetAdmin', false);
       showToast(data.message || "User ID & PIN Admin berhasil direset.", "success");
     }, "Menyimpan Kredensial...", "Memperbarui User ID & PIN Admin");
@@ -2227,9 +2302,7 @@
             safeStorageSet(ADMIN_CREDS_KEY, JSON.stringify({ id: inputId, pin: inputPin }));
           }
         }
-      } catch (_) {
-        // Fallback ke kredensial lokal jika koneksi cloud lambat/offline
-      }
+      } catch (_) {}
     }
 
     if (!verified) return showToast("User ID atau PIN Admin salah.", "error");
@@ -2248,7 +2321,12 @@
     ['modalResetAdmin', 'modalDaftarAkun', 'modalEditRelawan', 'modalLightbox', 'modalPengaturanAdmin', 'modalJadwalDivisi', 'modalDivisiBaru', 'modalExportOptions'].forEach(id => toggleModal(id, false));
     setAuthPage(0); setContainerMode(true);
     $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.add('hidden'); $('authSection').classList.remove('hidden');
-    $('loginEmail').value = ''; $('adminIdInput').value = ''; $('adminPinInput').value = ''; updateLoginLockUI();
+    $('loginEmail').value = ''; $('adminIdInput').value = ''; $('adminPinInput').value = '';
+    isAdminPinRevealed = false;
+    $('adminPinMaskWrap')?.classList.remove('is-revealed');
+    if ($('adminPinInput')) $('adminPinInput').type = 'tel';
+    sanitizeAndMaskAdminPin();
+    updateLoginLockUI();
   }
 
   function simpanShiftKeamanan() {
@@ -2297,7 +2375,11 @@
     $('btnAbsenMasuk').classList.toggle('hidden', Boolean(user.masuk)); $('btnAbsenPulang').classList.toggle('hidden', !user.masuk || Boolean(user.pulang));
     const fotoUrl = normalizePhotoUrl(user.fotoMasuk);
     $('dashBuktiMasuk').classList.toggle('hidden', !fotoUrl);
-    if (fotoUrl) { $('dashFotoMasuk').src = fotoUrl; $('dashLokasiMasuk').textContent = `Area: ${user.areaLokasiMasuk ? user.areaLokasiMasuk + ' ' : ''}(${user.lokasiMasuk || '-'})`; }
+    if (fotoUrl) {
+      $('dashFotoMasuk').src = fotoUrl;
+      $('dashAreaMasuk').textContent = `Area: ${user.areaLokasiMasuk || 'Area tidak terdeteksi'}`;
+      $('dashKoordinatMasuk').textContent = user.lokasiMasuk ? `(${user.lokasiMasuk})` : '';
+    }
     renderDaftarHadirDashboard(users); updateUserDashLockUI();
   }
 
@@ -2379,94 +2461,46 @@
   function hapusUser(id) { if (!isAdminAuthenticated || !confirm("Hapus data relawan ini?")) return; if (editingUserId === id) editingUserId = null; saveUsers(getUsers().filter(u => u.id !== id)); renderAdminTable(); showToast("Data relawan dihapus.", "success"); }
   function resetAbsenHarian() { if (!isAdminAuthenticated || !confirm("Atur ulang semua absensi hari ini?")) return; editingUserId = null; saveUsers(getUsers().map(u => ({ ...u, masuk: null, pulang: null, status: 'Belum Hadir', statusManual: false, fotoMasuk: null, lokasiMasuk: null, areaLokasiMasuk: null }))); renderAdminTable(); showToast("Absensi harian telah diatur ulang.", "success"); }
 
-  // =========================================================================
-  // EKSPOR LAPORAN KEHADIRAN (TERSINKRONISASI: JADWAL MASUK, TTD & META)
-  // =========================================================================
+  // ===== EKSPOR LAPORAN =====
   const buildRows = () => getSortedAdminUsers(getUsers()).map((u, i) => {
     const sched = getSchedule(u);
     const divCode = detectDivision(u);
     const divParts = parseDivisionParts(DIVISION_SCHEDULES[divCode]?.name || u.divisi || sched.label, Boolean(DIVISION_SCHEDULES[divCode]?.isSecurity), sched.code);
     const divExportText = divParts.isSecurity ? `${divParts.base}\n-\n${divParts.shift}` : divParts.base;
     const jadwalExportText = `${sched.start}\n(${getRentang(sched.start)})`;
-    return [
-      i + 1,
-      u.nama || '-',
-      u.email || '-',
-      divExportText,
-      jadwalExportText,
-      u.masuk || '00:00:00',
-      u.pulang || '00:00:00',
-      (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00',
-      u.fotoMasuk || '-',
-      u.areaLokasiMasuk || '-',
-      u.lokasiMasuk || '-',
-      u.status || 'Belum Hadir',
-      String(u.catatan || '').trim()
-    ];
+    return [i + 1, u.nama || '-', u.email || '-', divExportText, jadwalExportText, u.masuk || '00:00:00', u.pulang || '00:00:00', (u.masuk && u.pulang) ? hitungDurasi(u.masuk, u.pulang) : '00:00:00', u.fotoMasuk || '-', u.areaLokasiMasuk || '-', u.lokasiMasuk || '-', u.status || 'Belum Hadir', String(u.catatan || '').trim()];
   });
-
   function getPdfLikeExportRows(rows = buildRows()) {
     return rows.map((r, idx) => {
       const area = r[9] && r[9] !== '-' ? String(r[9]).trim() : '';
       const coord = r[10] && r[10] !== '-' ? String(r[10]).trim() : '';
-      const areaAndGps = [area, coord].filter(Boolean).join('\n') || '-';
-      return {
-        no: r[0] ?? idx + 1,
-        nama: r[1] || '-',
-        email: r[2] || '-',
-        div: String(r[3] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n'),
-        jadwal: String(r[4] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n'),
-        masuk: r[5] || '00:00:00',
-        pulang: r[6] || '00:00:00',
-        durasi: r[7] || '00:00:00',
-        foto: r[8] || '-',
-        areaGps: areaAndGps,
-        keterangan: String(r[12] || '').trim() || '-'
-      };
+      return { no: r[0] ?? idx + 1, nama: r[1] || '-', email: r[2] || '-', div: String(r[3] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n'), jadwal: String(r[4] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean).join('\n'), masuk: r[5] || '00:00:00', pulang: r[6] || '00:00:00', durasi: r[7] || '00:00:00', foto: r[8] || '-', areaGps: [area, coord].filter(Boolean).join('\n') || '-', keterangan: String(r[12] || '').trim() || '-' };
     });
   }
-
   function getExportSummaryCounts(rows) {
     let ok = 0, late = 0, wait = 0;
-    for (const r of rows) {
-      if (r[11] === 'Tepat Waktu') ok++;
-      else if (r[11] === 'Terlambat') late++;
-      else wait++;
-    }
+    for (const r of rows) { if (r[11] === 'Tepat Waktu') ok++; else if (r[11] === 'Terlambat') late++; else wait++; }
     return { total: rows.length, ok, late, wait };
   }
-
-  function canvasToJpegDataUrl(canvas, quality = 0.85) {
-    try { const out = canvas.toDataURL('image/jpeg', quality); return out.startsWith('data:image/jpeg;base64,') ? out : ''; }
-    catch { return ''; }
-  }
+  function canvasToJpegDataUrl(canvas, quality = 0.85) { try { const out = canvas.toDataURL('image/jpeg', quality); return out.startsWith('data:image/jpeg;base64,') ? out : ''; } catch { return ''; } }
   function loadImageWithCors(src, useCors = true) {
     return new Promise(resolve => {
-      const img = new Image();
-      if (useCors) img.crossOrigin = 'anonymous';
-      img.referrerPolicy = 'no-referrer';
+      const img = new Image(); if (useCors) img.crossOrigin = 'anonymous'; img.referrerPolicy = 'no-referrer';
       const timer = setTimeout(() => resolve(null), 6000);
-      img.onload = () => { clearTimeout(timer); resolve(img); };
-      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.onload = () => { clearTimeout(timer); resolve(img); }; img.onerror = () => { clearTimeout(timer); resolve(null); };
       img.src = src;
     });
   }
   async function dataUrlToJpegCanvas(dataUrl) {
-    const raw = String(dataUrl || '').trim();
-    if (!raw.startsWith('data:image/')) return '';
-    const img = await loadImageWithCors(raw, false);
-    if (!img) return raw.startsWith('data:image/jpeg;base64,') ? raw : '';
-    const canvas = document.createElement('canvas');
-    canvas.width = 240; canvas.height = 320;
-    const ctx = canvas.getContext('2d');
-    const crop = compute34CropRect(img.naturalWidth || img.width || 3, img.naturalHeight || img.height || 4);
-    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 240, 320);
-    ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
+    const raw = String(dataUrl || '').trim(); if (!raw.startsWith('data:image/')) return '';
+    const img = await loadImageWithCors(raw, false); if (!img) return raw.startsWith('data:image/jpeg;base64,') ? raw : '';
+    const canvas = document.createElement('canvas'); canvas.width = 240; canvas.height = 320;
+    const ctx = canvas.getContext('2d'), crop = compute34CropRect(img.naturalWidth || img.width || 3, img.naturalHeight || img.height || 4);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, 240, 320); ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
     return canvasToJpegDataUrl(canvas, 0.85);
   }
   async function resolvePhotoForExport(rawUrl) {
-    const raw = String(rawUrl || '').trim();
-    if (!raw || raw === '-') return '';
+    const raw = String(rawUrl || '').trim(); if (!raw || raw === '-') return '';
     if (raw.startsWith('data:image/')) return await dataUrlToJpegCanvas(raw);
     const driveId = extractDriveIdFromUrl(raw);
     if (driveId && hasCloudApi()) {
@@ -2474,47 +2508,13 @@
         const res = await fetchWithTimeout(`${API_URL}?action=photo&id=${encodeURIComponent(driveId)}`, { cache: 'no-store' }, 5000);
         const data = await res.json().catch(() => null);
         const cand = data?.dataUrl || data?.base64 || data?.url || '';
-        if (typeof cand === 'string' && cand.startsWith('data:image/')) {
-          const jpeg = await dataUrlToJpegCanvas(cand);
-          if (jpeg) return jpeg;
-        }
+        if (typeof cand === 'string' && cand.startsWith('data:image/')) { const jpeg = await dataUrlToJpegCanvas(cand); if (jpeg) return jpeg; }
       } catch (_) {}
-    }
-    for (const src of [...new Set([normalizePhotoUrl(raw), driveId ? `https://drive.google.com/uc?export=view&id=${encodeURIComponent(driveId)}` : '', raw].filter(Boolean))]) {
-      try {
-        const res = await fetchWithTimeout(src, { mode: 'cors', cache: 'no-store' }, 5000);
-        if (res.ok) {
-          const blob = await res.blob(), url = URL.createObjectURL(blob), img = await loadImageWithCors(url, false);
-          URL.revokeObjectURL(url);
-          if (img) {
-            const c = document.createElement('canvas'); c.width = 240; c.height = 320;
-            const ctx = c.getContext('2d'), crop = compute34CropRect(img.naturalWidth || img.width, img.naturalHeight || img.height);
-            ctx.drawImage(img, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, 240, 320);
-            const jpeg = canvasToJpegDataUrl(c, 0.85);
-            if (jpeg) return jpeg;
-          }
-        }
-      } catch (_) {}
-      const img = await loadImageWithCors(src, true);
-      if (img) {
-        const jpeg = await dataUrlToJpegCanvas(img.src);
-        if (jpeg) return jpeg;
-      }
     }
     return '';
   }
-  async function resolveRowsWithPhotos(rows) {
-    const out = [];
-    for (const r of rows) {
-      const copy = [...r];
-      copy[8] = (await resolvePhotoForExport(copy[8])) || '-';
-      out.push(copy);
-    }
-    return out;
-  }
-  const formatExcelPhotoCell = val => (typeof val === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(val))
-    ? `<img src="${val}" width="42" height="56" style="width:31.5pt;height:42pt;object-fit:cover;display:block;margin:0 auto;" alt="Foto 3:4">`
-    : escapeHtml(val && val !== '-' ? val : '-');
+  async function resolveRowsWithPhotos(rows) { const out = []; for (const r of rows) { const copy = [...r]; copy[8] = (await resolvePhotoForExport(copy[8])) || '-'; out.push(copy); } return out; }
+  const formatExcelPhotoCell = val => (typeof val === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(val)) ? `<img src="${val}" width="42" height="56" style="width:31.5pt;height:42pt;object-fit:cover;display:block;margin:0 auto;" alt="Foto 3:4">` : escapeHtml(val && val !== '-' ? val : '-');
 
   function getExportPaperConfig() {
     const paperKey = $('exportPaperSize')?.value || 'A4', orientation = $('exportOrientation')?.value || 'landscape', spec = PAPER_SPECS[paperKey] || PAPER_SPECS.A4, isLandscape = orientation === 'landscape';
@@ -2536,22 +2536,16 @@
     pendingExportFormat = format;
     $('exportFormatLabel').textContent = format === 'XLS' ? 'XLS (.XLS)' : (format === 'XLSX' ? 'EXCEL (.XLSX)' : format);
     const dbSigners = getDatabaseSigners();
-    $('exportSignerAccounting').value = dbSigners.accounting;
-    $('exportSignerChair').value = dbSigners.chair;
-    updateExportPreviewInfo();
-    toggleModal('modalExportOptions', true);
+    $('exportSignerAccounting').value = dbSigners.accounting; $('exportSignerChair').value = dbSigners.chair;
+    updateExportPreviewInfo(); toggleModal('modalExportOptions', true);
   }
   function updateExportPreviewInfo() {
     const cfg = getExportPaperConfig(), rows = buildRows(), counts = getExportSummaryCounts(rows), { maxNameLen, extraName } = getDynamicColumnWeights(rows);
     const signers = getResolvedSigners(getUsers(), getActiveSigners());
-    $('exportPreviewInfo').innerHTML =
-      `<strong>Total Relawan Database:</strong> ${counts.total} (Tepat Waktu: ${counts.ok} &bull; Terlambat: ${counts.late} &bull; Belum Hadir: ${counts.wait})<br>` +
-      `<strong>Kertas:</strong> ${escapeHtml(cfg.paperLabel)} (${cfg.wMm.toFixed(1)} &times; ${cfg.hMm.toFixed(1)} mm &bull; ${cfg.isLandscape ? 'Landscape' : 'Portrait'}) &bull; <strong>Kolom:</strong> 11 kolom (Jadwal Masuk, tanpa Status, termasuk <strong>Keterangan</strong>)<br>` +
-      `<strong>TTD:</strong> Akuntansi: <strong>${escapeHtml(signers.accounting || '(Kosong)')}</strong> &bull; Ketua: <strong>${escapeHtml(signers.chair || '(Kosong)')}</strong> &bull; Lebar Nama: +${extraName.toFixed(1)}% (${maxNameLen} kar).`;
+    $('exportPreviewInfo').innerHTML = `<strong>Total Relawan Database:</strong> ${counts.total} (Tepat Waktu: ${counts.ok} &bull; Terlambat: ${counts.late} &bull; Belum Hadir: ${counts.wait})<br><strong>Kertas:</strong> ${escapeHtml(cfg.paperLabel)} (${cfg.wMm.toFixed(1)} &times; ${cfg.hMm.toFixed(1)} mm &bull; ${cfg.isLandscape ? 'Landscape' : 'Portrait'})<br><strong>TTD:</strong> Akuntansi: <strong>${escapeHtml(signers.accounting || '(Kosong)')}</strong> &bull; Ketua: <strong>${escapeHtml(signers.chair || '(Kosong)')}</strong>.`;
   }
   async function prosesUnduhExport() {
-    const cfg = getExportPaperConfig();
-    const signers = getResolvedSigners(getUsers(), getActiveSigners());
+    const cfg = getExportPaperConfig(), signers = getResolvedSigners(getUsers(), getActiveSigners());
     toggleModal('modalExportOptions', false);
     const baseRows = buildRows();
     await withLoading(async () => {
@@ -2566,25 +2560,14 @@
   function jpegDataUrlToBytes(dataUrl) {
     const m = String(dataUrl || '').match(/^data:image\/jpe?g;base64,([A-Za-z0-9+/=]+)$/i);
     if (!m) return null;
-    try {
-      const bin = atob(m[1]), bytes = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-      return bytes;
-    } catch { return null; }
+    try { const bin = atob(m[1]), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i); return bytes; } catch { return null; }
   }
   function wrapPdfText(text, maxChars) {
-    const paragraphs = String(text ?? '-').split(/\r?\n/);
-    const lines = [];
+    const paragraphs = String(text ?? '-').split(/\r?\n/), lines = [];
     for (const para of paragraphs) {
-      const trimmed = para.trim();
-      if (!trimmed) { lines.push(''); continue; }
-      const words = trimmed.replace(/\s+/g, ' ').split(' ');
-      let cur = '';
-      for (const w of words) {
-        if (!cur) cur = w.slice(0, maxChars);
-        else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w;
-        else { lines.push(cur); cur = w.slice(0, maxChars); }
-      }
+      const trimmed = para.trim(); if (!trimmed) { lines.push(''); continue; }
+      const words = trimmed.replace(/\s+/g, ' ').split(' '); let cur = '';
+      for (const w of words) { if (!cur) cur = w.slice(0, maxChars); else if ((cur + ' ' + w).length <= maxChars) cur += ' ' + w; else { lines.push(cur); cur = w.slice(0, maxChars); } }
       if (cur) lines.push(cur);
     }
     return lines.length ? lines : ['-'];
@@ -2597,101 +2580,61 @@
     let byteLen = 0, nextObjId = 1;
     const pushChunk = ch => { const b = typeof ch === 'string' ? enc.encode(ch) : ch; parts.push(b); byteLen += b.length; };
     const pushObj = (id, head, binBody) => { offsets[id] = byteLen; pushChunk(`${id} 0 obj\n${head}\n`); pushChunk(binBody); pushChunk('\nendobj\n'); };
-
     const colDefs = [
-      { key: 'no',         label: 'No',           w: 28,  align: 'c', wrap: 4 },
-      { key: 'nama',       label: 'Nama Relawan', w: 120, align: 'l', wrap: 25 },
-      { key: 'email',      label: 'E-mail',       w: 124, align: 'l', wrap: 27 },
-      { key: 'div',        label: 'Divisi',       w: 102, align: 'c', wrap: 18 },
-      { key: 'jadwal',     label: 'Jadwal Masuk', w: 86,  align: 'c', wrap: 17 },
-      { key: 'masuk',      label: 'Masuk',        w: 50,  align: 'c', wrap: 10 },
-      { key: 'pulang',     label: 'Pulang',       w: 50,  align: 'c', wrap: 10 },
-      { key: 'dur',        label: 'Durasi',       w: 50,  align: 'c', wrap: 10 },
-      { key: 'foto',       label: 'Foto 3:4',     w: 48,  align: 'c', wrap: 6 },
-      { key: 'lok',        label: 'Area & GPS',   w: 112, align: 'c', wrap: 23 },
-      { key: 'keterangan', label: 'Keterangan',   w: 116, align: 'c', wrap: 23 }
+      { key: 'no', label: 'No', w: 28, align: 'c' }, { key: 'nama', label: 'Nama Relawan', w: 120, align: 'l' },
+      { key: 'email', label: 'E-mail', w: 124, align: 'l' }, { key: 'div', label: 'Divisi', w: 102, align: 'c' },
+      { key: 'jadwal', label: 'Jadwal Masuk', w: 86, align: 'c' }, { key: 'masuk', label: 'Masuk', w: 50, align: 'c' },
+      { key: 'pulang', label: 'Pulang', w: 50, align: 'c' }, { key: 'dur', label: 'Durasi', w: 50, align: 'c' },
+      { key: 'foto', label: 'Foto 3:4', w: 48, align: 'c' }, { key: 'lok', label: 'Area & GPS', w: 112, align: 'c' },
+      { key: 'keterangan', label: 'Keterangan', w: 116, align: 'c' }
     ];
-    const sumW = colDefs.reduce((a, c) => a + c.w, 0);
-    const cols = colDefs.map(c => ({ ...c, w: (c.w / sumW) * tableW }));
-
+    const sumW = colDefs.reduce((a, c) => a + c.w, 0), cols = colDefs.map(c => ({ ...c, w: (c.w / sumW) * tableW }));
     const imgEntries = [];
-    rows.forEach((r, idx) => {
-      const bytes = jpegDataUrlToBytes(r[8]);
-      if (bytes) imgEntries.push({ rowIdx: idx, name: `Im${imgEntries.length + 1}`, bytes, w: 240, h: 320 });
-    });
+    rows.forEach((r, idx) => { const bytes = jpegDataUrlToBytes(r[8]); if (bytes) imgEntries.push({ rowIdx: idx, name: `Im${imgEntries.length + 1}`, bytes, w: 240, h: 320 }); });
     const imgByRow = new Map(imgEntries.map(e => [e.rowIdx, e]));
-
     const catalogId = nextObjId++, pagesId = nextObjId++, fontRegId = nextObjId++, fontBoldId = nextObjId++;
     const imgObjs = imgEntries.map(e => ({ ...e, objId: nextObjId++ }));
-
-    const drawHeader = (ops) => {
+    const drawHeader = ops => {
       ops.push('0 0 0 RG', '0.75 w', `${margin} ${pageH - 58} ${tableW} 38 re S`);
       ops.push('0 0 0 rg', 'BT', '/F2 10.5 Tf', `${margin + 12} ${pageH - 37} Td`, `(${pdfEscape('LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2')}) Tj`, 'ET');
       ops.push('BT', '/F1 8 Tf', `${margin + 12} ${pageH - 51} Td`, `(${pdfEscape(`Dicetak: ${meta.tanggal} | ${meta.jam} WIB  |  Kertas: ${cfg.paperLabel} (${cfg.orientation})`)}) Tj`, 'ET');
       ops.push('0.6 w', `${margin} ${pageH - 84} ${tableW} 22 re S`);
       ops.push('BT', '/F2 8 Tf', `${margin + 10} ${pageH - 77} Td`, `(${pdfEscape(`Total Database: ${meta.total}   |   Tepat Waktu: ${meta.ok}   |   Terlambat: ${meta.late}   |   Belum Hadir: ${meta.wait}`)}) Tj`, 'ET');
-
       const hy = pageH - 112, hh = 24;
       ops.push('0.75 w', `${margin} ${hy} ${tableW} ${hh} re S`);
       let x = margin;
       for (const c of cols) {
         ops.push(`${x.toFixed(1)} ${hy} m ${x.toFixed(1)} ${hy + hh} l S`);
-        const estW = c.label.length * 4.1;
-        const tx = c.align === 'l' ? x + 6 : x + Math.max(3, (c.w - estW) / 2);
+        const tx = c.align === 'l' ? x + 6 : x + Math.max(3, (c.w - c.label.length * 4.1) / 2);
         ops.push('BT', '/F2 7.5 Tf', `${tx.toFixed(1)} ${hy + 9} Td`, `(${pdfEscape(c.label)}) Tj`, 'ET');
         x += c.w;
       }
       return hy;
     };
-
     const drawFooter = (ops, pageNum, totalPages, isLastPage) => {
-      const fy = 14;
-      ops.push('0 0 0 rg', 'BT', '/F1 7.6 Tf', `${margin + tableW - 96} ${fy} Td`, `(${pdfEscape(`Halaman ${pageNum} dari ${totalPages}`)}) Tj`, 'ET');
+      ops.push('0 0 0 rg', 'BT', '/F1 7.6 Tf', `${margin + tableW - 96} 14 Td`, `(${pdfEscape(`Halaman ${pageNum} dari ${totalPages}`)}) Tj`, 'ET');
       if (isLastPage) {
-        const sigY = 48;
-        const sigLineW = Math.min(165, tableW * 0.24);
-        const leftX = margin;
-        const rightX = margin + tableW - sigLineW;
-        const lineY = sigY + 12;
-        const accName = String(signers?.accounting || '').trim();
-        const chairName = String(signers?.chair || '').trim();
-
+        const sigY = 48, sigLineW = Math.min(165, tableW * 0.24), leftX = margin, rightX = margin + tableW - sigLineW, lineY = sigY + 12;
+        const accName = String(signers?.accounting || '').trim(), chairName = String(signers?.chair || '').trim();
         ops.push('BT', '/F1 8.2 Tf', `${leftX} ${sigY + 62} Td`, `(${pdfEscape('Diperiksa oleh,')}) Tj`, 'ET');
         ops.push('BT', '/F2 8.4 Tf', `${leftX} ${sigY + 50} Td`, `(${pdfEscape('Akuntansi SPPG')}) Tj`, 'ET');
         ops.push('0 0 0 RG', '0.75 w', `${leftX} ${lineY} m ${(leftX + sigLineW).toFixed(1)} ${lineY} l S`);
         if (accName) ops.push('BT', '/F2 8.4 Tf', `${leftX} ${lineY - 13} Td`, `(${pdfEscape(accName)}) Tj`, 'ET');
-
         ops.push('BT', '/F1 8.2 Tf', `${rightX.toFixed(1)} ${sigY + 62} Td`, `(${pdfEscape(`Pandeglang, ${meta.tanggal}`)}) Tj`, 'ET');
         ops.push('BT', '/F2 8.4 Tf', `${rightX.toFixed(1)} ${sigY + 50} Td`, `(${pdfEscape('Mengetahui, Ketua SPPG')}) Tj`, 'ET');
         ops.push('0 0 0 RG', '0.75 w', `${rightX.toFixed(1)} ${lineY} m ${(rightX + sigLineW).toFixed(1)} ${lineY} l S`);
         if (chairName) ops.push('BT', '/F2 8.4 Tf', `${rightX.toFixed(1)} ${lineY - 13} Td`, `(${pdfEscape(chairName)}) Tj`, 'ET');
       }
     };
-
     const lineStep = 9.6;
     const prepared = rows.map((r, idx) => {
-      const cells = {
-        no: String(r[0] ?? idx + 1),
-        nama: wrapPdfText(r[1], 25),
-        email: wrapPdfText(r[2], 27),
-        div: String(r[3] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
-        jadwal: String(r[4] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean),
-        masuk: [String(r[5] || '00:00:00')],
-        pulang: [String(r[6] || '00:00:00')],
-        dur: [String(r[7] || '00:00:00')],
-        foto: imgByRow.get(idx) || null,
-        lok: wrapPdfText([r[9], r[10]].filter(x => x && x !== '-').join('\n') || '-', 23),
-        keterangan: wrapPdfText(String(r[12] || '').trim() || '-', 23)
-      };
+      const cells = { no: String(r[0] ?? idx + 1), nama: wrapPdfText(r[1], 25), email: wrapPdfText(r[2], 27), div: String(r[3] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean), jadwal: String(r[4] || '-').split(/\r?\n/).map(s => s.trim()).filter(Boolean), masuk: [String(r[5] || '00:00:00')], pulang: [String(r[6] || '00:00:00')], dur: [String(r[7] || '00:00:00')], foto: imgByRow.get(idx) || null, lok: wrapPdfText([r[9], r[10]].filter(x => x && x !== '-').join('\n') || '-', 23), keterangan: wrapPdfText(String(r[12] || '').trim() || '-', 23) };
       const maxLines = Math.max(cells.nama.length, cells.email.length, cells.div.length, cells.jadwal.length, cells.lok.length, cells.keterangan.length, 1);
       return { cells, rowH: Math.max(cells.foto ? 54 : 28, maxLines * lineStep + 10) };
     });
-
-    const pagesOps = [];
-    let curOps = [], y = 0;
+    const pagesOps = []; let curOps = [], y = 0;
     const startPage = () => { curOps = []; y = drawHeader(curOps); };
     startPage();
-
     for (const item of prepared) {
       if (y - item.rowH < 148) { pagesOps.push(curOps); startPage(); }
       y -= item.rowH;
@@ -2700,25 +2643,16 @@
       for (const c of cols) {
         curOps.push('0 0 0 RG', `${x.toFixed(1)} ${y.toFixed(1)} m ${x.toFixed(1)} ${(y + item.rowH).toFixed(1)} l S`);
         if (c.key === 'foto') {
-          if (item.cells.foto) {
-            const ix = x + (c.w - 27) / 2, iy = y + (item.rowH - 36) / 2;
-            curOps.push('q', `27.0 0 0 36.0 ${ix.toFixed(1)} ${iy.toFixed(1)} cm`, `/${item.cells.foto.name} Do`, 'Q');
-          } else curOps.push('0 0 0 rg', 'BT', '/F1 7.4 Tf', `${(x + c.w / 2 - 3).toFixed(1)} ${(y + item.rowH / 2 - 3).toFixed(1)} Td`, '(-) Tj', 'ET');
+          if (item.cells.foto) { const ix = x + (c.w - 27) / 2, iy = y + (item.rowH - 36) / 2; curOps.push('q', `27.0 0 0 36.0 ${ix.toFixed(1)} ${iy.toFixed(1)} cm`, `/${item.cells.foto.name} Do`, 'Q'); }
+          else curOps.push('0 0 0 rg', 'BT', '/F1 7.4 Tf', `${(x + c.w / 2 - 3).toFixed(1)} ${(y + item.rowH / 2 - 3).toFixed(1)} Td`, '(-) Tj', 'ET');
         } else {
           const lines = Array.isArray(item.cells[c.key]) ? item.cells[c.key] : [item.cells[c.key]];
-          const baseFontSize = 7.4;
-          const blockH = (lines.length - 1) * lineStep + baseFontSize;
-          const startY = y + (item.rowH + blockH) / 2 - baseFontSize * 0.85;
+          const baseFontSize = 7.4, blockH = (lines.length - 1) * lineStep + baseFontSize, startY = y + (item.rowH + blockH) / 2 - baseFontSize * 0.85;
           curOps.push('0 0 0 rg');
           lines.forEach((ln, li) => {
-            const isDash = c.key === 'div' && ln.trim() === '-';
-            const fontSize = isDash ? 6.8 : baseFontSize;
-            const ly = startY - li * lineStep - (isDash ? 0.6 : 0);
-            const useBold = c.key === 'nama' || (c.key === 'div' && li === 0) || (c.key === 'jadwal' && li === 0);
-            const font = useBold ? '/F2' : '/F1';
-            const charW = isDash ? fontSize * 0.55 : (useBold ? fontSize * 0.49 : fontSize * 0.45);
-            const estW = ln.length * charW;
-            const tx = c.align === 'l' ? x + 6 : x + (c.w - estW) / 2;
+            const isDash = c.key === 'div' && ln.trim() === '-', fontSize = isDash ? 6.8 : baseFontSize, ly = startY - li * lineStep - (isDash ? 0.6 : 0);
+            const useBold = c.key === 'nama' || (c.key === 'div' && li === 0) || (c.key === 'jadwal' && li === 0), font = useBold ? '/F2' : '/F1';
+            const tx = c.align === 'l' ? x + 6 : x + (c.w - ln.length * (isDash ? fontSize * 0.55 : (useBold ? fontSize * 0.49 : fontSize * 0.45))) / 2;
             curOps.push('BT', `${font} ${fontSize} Tf`, `${tx.toFixed(1)} ${ly.toFixed(1)} Td`, `(${pdfEscape(ln)}) Tj`, 'ET');
           });
         }
@@ -2727,251 +2661,106 @@
       curOps.push('0 0 0 RG', `${(margin + tableW).toFixed(1)} ${y.toFixed(1)} m ${(margin + tableW).toFixed(1)} ${(y + item.rowH).toFixed(1)} l S`);
     }
     pagesOps.push(curOps);
-
     const totalPages = pagesOps.length, pageSpecs = [];
     pagesOps.forEach((ops, i) => {
-      const hOps = [], fOps = [];
-      drawHeader(hOps);
-      drawFooter(fOps, i + 1, totalPages, i === totalPages - 1);
+      const hOps = [], fOps = []; drawHeader(hOps); drawFooter(fOps, i + 1, totalPages, i === totalPages - 1);
       const streamBin = enc.encode([...hOps, ...ops.slice(hOps.length), ...fOps].join('\n'));
       pageSpecs.push({ pageId: nextObjId++, contentId: nextObjId++, streamBin });
     });
-
     pushChunk('%PDF-1.4\n');
     pushObj(catalogId, `<< /Type /Catalog /Pages ${pagesId} 0 R >>`, '');
     pushObj(pagesId, `<< /Type /Pages /Kids [${pageSpecs.map(p => `${p.pageId} 0 R`).join(' ')}] /Count ${pageSpecs.length} >>`, '');
     pushObj(fontRegId, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>', '');
     pushObj(fontBoldId, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>', '');
-    const xobjEntries = imgObjs.map(im => {
-      pushObj(im.objId, `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream`, im.bytes);
-      return `/${im.name} ${im.objId} 0 R`;
-    });
+    const xobjEntries = imgObjs.map(im => { pushObj(im.objId, `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream`, im.bytes); return `/${im.name} ${im.objId} 0 R`; });
     const xobjDict = xobjEntries.length ? `/XObject << ${xobjEntries.join(' ')} >>` : '';
-    for (const p of pageSpecs) {
-      pushObj(p.contentId, `<< /Length ${p.streamBin.length} >>\nstream`, p.streamBin);
-      pushObj(p.pageId, `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW.toFixed(1)} ${pageH.toFixed(1)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> ${xobjDict} >> /Contents ${p.contentId} 0 R >>`, '');
-    }
+    for (const p of pageSpecs) { pushObj(p.contentId, `<< /Length ${p.streamBin.length} >>\nstream`, p.streamBin); pushObj(p.pageId, `<< /Type /Page /Parent ${pagesId} 0 R /MediaBox [0 0 ${pageW.toFixed(1)} ${pageH.toFixed(1)}] /Resources << /Font << /F1 ${fontRegId} 0 R /F2 ${fontBoldId} 0 R >> ${xobjDict} >> /Contents ${p.contentId} 0 R >>`, ''); }
     const totalObjs = nextObjId - 1, xrefPos = byteLen;
     let xref = `xref\n0 ${totalObjs + 1}\n0000000000 65535 f \n`;
     for (let i = 1; i <= totalObjs; i++) xref += `${String(offsets[i] || 0).padStart(10, '0')} 00000 n \n`;
     pushChunk(`${xref}trailer\n<< /Size ${totalObjs + 1} /Root ${catalogId} 0 R >>\nstartxref\n${xrefPos}\n%%EOF`);
     return new Blob(parts, { type: 'application/pdf' });
   }
-
   async function exportPDF(cfg = getExportPaperConfig(), rows = buildRows(), signers = null) {
     const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-')) ? rows : await resolveRowsWithPhotos(rows);
     const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(resolvedRows);
-    const resolvedSigners = getResolvedSigners(getUsers(), signers);
-    const blob = buildPDFBlob(resolvedRows, { tanggal, jam, ...counts }, cfg, resolvedSigners);
-    downloadBlob(blob, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.pdf`, 'application/pdf');
+    downloadBlob(buildPDFBlob(resolvedRows, { tanggal, jam, ...counts }, cfg, getResolvedSigners(getUsers(), signers)), `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.pdf`, 'application/pdf');
     showToast(`PDF polos (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
-
   async function exportExcelXLSX(cfg = getExportPaperConfig(), rows = buildRows(), signers = null) {
     if (!isAdminAuthenticated || typeof ExcelJS === 'undefined') return showToast("ExcelJS belum siap.", "error");
     const resolvedRows = (rows.length && typeof rows[0]?.[8] === 'string' && (rows[0][8].startsWith('data:image/jpeg;base64,') || rows[0][8] === '-')) ? rows : await resolveRowsWithPhotos(rows);
-    const items = getPdfLikeExportRows(resolvedRows);
-    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(resolvedRows);
-    const resolvedSigners = getResolvedSigners(getUsers(), signers);
+    const items = getPdfLikeExportRows(resolvedRows), { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(resolvedRows), resolvedSigners = getResolvedSigners(getUsers(), signers);
     const maxNameLen = items.reduce((m, it) => Math.max(m, String(it.nama || '').length), 12);
-
-    const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet('Laporan_Kehadiran', {
-      pageSetup: {
-        paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)),
-        orientation: cfg.isLandscape ? 'landscape' : 'portrait',
-        fitToPage: true,
-        fitToWidth: 1,
-        fitToHeight: 0,
-        horizontalCentered: true,
-        margins: { left: 0.35, right: 0.35, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 }
-      }
-    });
+    const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Laporan_Kehadiran', { pageSetup: { paperSize: cfg.paperKey === 'LETTER' ? 1 : (cfg.paperKey === 'LEGAL' ? 5 : (cfg.paperKey === 'A3' ? 8 : 9)), orientation: cfg.isLandscape ? 'landscape' : 'portrait', fitToPage: true, fitToWidth: 1, fitToHeight: 0, horizontalCentered: true, margins: { left: 0.35, right: 0.35, top: 0.4, bottom: 0.4, header: 0.2, footer: 0.2 } } });
     const thinBorder = { top: { style: 'thin', color: { argb: 'FF000000' } }, bottom: { style: 'thin', color: { argb: 'FF000000' } }, left: { style: 'thin', color: { argb: 'FF000000' } }, right: { style: 'thin', color: { argb: 'FF000000' } } };
-
-    ws.mergeCells('A1:K1');
-    ws.getCell('A1').value = 'LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2';
-    ws.getCell('A1').font = { bold: true, size: 12, color: { argb: 'FF000000' } };
-    ws.getCell('A1').alignment = { horizontal: 'left', vertical: 'middle' };
-    ws.getCell('A1').border = thinBorder;
-    ws.getRow(1).height = 24;
-
-    ws.mergeCells('A2:K2');
-    ws.getCell('A2').value = `Dicetak: ${tanggal} | ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}`;
-    ws.getCell('A2').font = { size: 9, color: { argb: 'FF000000' } };
-    ws.getCell('A2').alignment = { horizontal: 'left', vertical: 'top', wrapText: true };
-    ws.getCell('A2').border = thinBorder;
-    ws.getRow(2).height = 20;
-
+    ws.mergeCells('A1:K1'); ws.getCell('A1').value = 'LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2'; ws.getCell('A1').font = { bold: true, size: 12 }; ws.getCell('A1').border = thinBorder; ws.getRow(1).height = 24;
+    ws.mergeCells('A2:K2'); ws.getCell('A2').value = `Dicetak: ${tanggal} | ${jam} WIB | Kertas: ${cfg.paperLabel} (${cfg.orientation}) | Total: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}`; ws.getCell('A2').font = { size: 9 }; ws.getCell('A2').border = thinBorder; ws.getRow(2).height = 20;
     const headerRow = ws.addRow(['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jadwal Masuk', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Keterangan']);
-    headerRow.font = { bold: true, size: 9.5, color: { argb: 'FF000000' } };
-    headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true };
-    headerRow.height = 26;
-    headerRow.eachCell(cell => { cell.border = thinBorder; });
-
+    headerRow.font = { bold: true, size: 9.5 }; headerRow.alignment = { horizontal: 'center', vertical: 'middle', wrapText: true }; headerRow.height = 26; headerRow.eachCell(c => { c.border = thinBorder; });
     [6, Math.min(40, Math.max(24, maxNameLen + 4)), 28, 22, 22, 11, 11, 11, 14, 30, 24].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
-
     items.forEach((it, idx) => {
-      const rowNum = idx + 4;
-      const row = ws.addRow([it.no, it.nama, it.email, it.div, it.jadwal, it.masuk, it.pulang, it.durasi, '', it.areaGps, it.keterangan]);
+      const rowNum = idx + 4, row = ws.addRow([it.no, it.nama, it.email, it.div, it.jadwal, it.masuk, it.pulang, it.durasi, '', it.areaGps, it.keterangan]);
       row.height = 64;
-      row.eachCell((cell, ci) => {
-        cell.border = thinBorder;
-        cell.font = { size: 9, bold: ci === 2, color: { argb: 'FF000000' } };
-        cell.alignment = { horizontal: (ci === 2 || ci === 3) ? 'left' : 'center', vertical: 'middle', wrapText: true };
-      });
-      if (typeof it.foto === 'string' && it.foto.startsWith('data:image/jpeg;base64,')) {
-        const imageId = wb.addImage({ base64: it.foto.split(',')[1], extension: 'jpeg' });
-        ws.addImage(imageId, { tl: { col: 8.2, row: rowNum - 0.92 }, ext: { width: 45, height: 60 }, editAs: 'oneCell' });
-      }
+      row.eachCell((cell, ci) => { cell.border = thinBorder; cell.font = { size: 9, bold: ci === 2 }; cell.alignment = { horizontal: (ci === 2 || ci === 3) ? 'left' : 'center', vertical: 'middle', wrapText: true }; });
+      if (typeof it.foto === 'string' && it.foto.startsWith('data:image/jpeg;base64,')) { const imageId = wb.addImage({ base64: it.foto.split(',')[1], extension: 'jpeg' }); ws.addImage(imageId, { tl: { col: 8.2, row: rowNum - 0.92 }, ext: { width: 45, height: 60 }, editAs: 'oneCell' }); }
     });
-
-    const spacerRow = ws.addRow([]);
-    spacerRow.height = 16;
-
-    const sigStart = items.length + 5;
-    const sigBorderTop = { top: { style: 'thin', color: { argb: 'FF000000' } } };
-    const accName = String(resolvedSigners.accounting || '').trim();
-    const chairName = String(resolvedSigners.chair || '').trim();
-
-    ws.mergeCells(`A${sigStart}:C${sigStart}`);
-    ws.getCell(`A${sigStart}`).value = 'Diperiksa oleh,';
-    ws.getCell(`A${sigStart}`).font = { size: 9.5, color: { argb: 'FF000000' } };
-    ws.getCell(`A${sigStart}`).alignment = { horizontal: 'center', vertical: 'middle' };
-
-    ws.mergeCells(`A${sigStart + 1}:C${sigStart + 1}`);
-    ws.getCell(`A${sigStart + 1}`).value = 'Akuntansi SPPG';
-    ws.getCell(`A${sigStart + 1}`).font = { bold: true, size: 9.5, color: { argb: 'FF000000' } };
-    ws.getCell(`A${sigStart + 1}`).alignment = { horizontal: 'center', vertical: 'middle' };
-
-    ws.mergeCells(`I${sigStart}:K${sigStart}`);
-    ws.getCell(`I${sigStart}`).value = `Pandeglang, ${tanggal}`;
-    ws.getCell(`I${sigStart}`).font = { size: 9.5, color: { argb: 'FF000000' } };
-    ws.getCell(`I${sigStart}`).alignment = { horizontal: 'center', vertical: 'middle' };
-
-    ws.mergeCells(`I${sigStart + 1}:K${sigStart + 1}`);
-    ws.getCell(`I${sigStart + 1}`).value = 'Mengetahui, Ketua SPPG';
-    ws.getCell(`I${sigStart + 1}`).font = { bold: true, size: 9.5, color: { argb: 'FF000000' } };
-    ws.getCell(`I${sigStart + 1}`).alignment = { horizontal: 'center', vertical: 'middle' };
-
-    ws.getRow(sigStart).height = 18;
-    ws.getRow(sigStart + 1).height = 20;
+    const sigStart = items.length + 6, sigBorderTop = { top: { style: 'thin', color: { argb: 'FF000000' } } };
+    ws.mergeCells(`A${sigStart}:C${sigStart}`); ws.getCell(`A${sigStart}`).value = 'Diperiksa oleh,'; ws.getCell(`A${sigStart}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`A${sigStart + 1}:C${sigStart + 1}`); ws.getCell(`A${sigStart + 1}`).value = 'Akuntansi SPPG'; ws.getCell(`A${sigStart + 1}`).font = { bold: true }; ws.getCell(`A${sigStart + 1}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`I${sigStart}:K${sigStart}`); ws.getCell(`I${sigStart}`).value = `Pandeglang, ${tanggal}`; ws.getCell(`I${sigStart}`).alignment = { horizontal: 'center' };
+    ws.mergeCells(`I${sigStart + 1}:K${sigStart + 1}`); ws.getCell(`I${sigStart + 1}`).value = 'Mengetahui, Ketua SPPG'; ws.getCell(`I${sigStart + 1}`).font = { bold: true }; ws.getCell(`I${sigStart + 1}`).alignment = { horizontal: 'center' };
     ws.getRow(sigStart + 2).height = 46;
-
-    ws.mergeCells(`A${sigStart + 3}:C${sigStart + 3}`);
-    ws.getCell(`A${sigStart + 3}`).value = accName;
-    ws.getCell(`A${sigStart + 3}`).font = { bold: true, size: 9.5, color: { argb: 'FF000000' } };
-    ws.getCell(`A${sigStart + 3}`).alignment = { horizontal: 'center', vertical: 'top' };
+    ws.mergeCells(`A${sigStart + 3}:C${sigStart + 3}`); ws.getCell(`A${sigStart + 3}`).value = resolvedSigners.accounting; ws.getCell(`A${sigStart + 3}`).alignment = { horizontal: 'center', vertical: 'top' };
     for (let c = 1; c <= 3; c++) ws.getRow(sigStart + 3).getCell(c).border = sigBorderTop;
-
-    ws.mergeCells(`I${sigStart + 3}:K${sigStart + 3}`);
-    ws.getCell(`I${sigStart + 3}`).value = chairName;
-    ws.getCell(`I${sigStart + 3}`).font = { bold: true, size: 9.5, color: { argb: 'FF000000' } };
-    ws.getCell(`I${sigStart + 3}`).alignment = { horizontal: 'center', vertical: 'top' };
+    ws.mergeCells(`I${sigStart + 3}:K${sigStart + 3}`); ws.getCell(`I${sigStart + 3}`).value = resolvedSigners.chair; ws.getCell(`I${sigStart + 3}`).alignment = { horizontal: 'center', vertical: 'top' };
     for (let c = 9; c <= 11; c++) ws.getRow(sigStart + 3).getCell(c).border = sigBorderTop;
-    ws.getRow(sigStart + 3).height = 20;
-
-    const buffer = await wb.xlsx.writeBuffer();
-    downloadBlob(buffer, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    downloadBlob(await wb.xlsx.writeBuffer(), `laporan_kehadiran_${cfg.paperKey.toLowerCase()}_${new Date().toISOString().slice(0, 10)}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     showToast(`Excel .XLSX polos (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
-
   function exportCSV(cfg = getExportPaperConfig(), rows = buildRows(), signers = null) {
-    const items = getPdfLikeExportRows(rows);
-    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows);
-    const resolvedSigners = getResolvedSigners(getUsers(), signers);
-    const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jadwal Masuk', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Keterangan'];
+    const items = getPdfLikeExportRows(rows), { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows), resolvedSigners = getResolvedSigners(getUsers(), signers);
     const clean = v => String(v ?? '').replace(/[\r\n]+/g, ' ').trim().replace(/"/g, '""');
-    const csv = '\uFEFF' + [
-      `"LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`,
-      `"Dicetak: ${clean(tanggal)} | ${clean(jam)} WIB | Kertas: ${clean(cfg.paperLabel)} (${clean(cfg.orientation)}) | Total Database: ${counts.total} | Tepat Waktu: ${counts.ok} | Terlambat: ${counts.late} | Belum Hadir: ${counts.wait}"`,
-      headers.map(h => `"${clean(h)}"`).join(','),
-      ...items.map(it => [it.no, it.nama, it.email, it.div, it.jadwal, it.masuk, it.pulang, it.durasi, it.foto, it.areaGps, it.keterangan].map(v => `"${clean(v)}"`).join(',')),
-      Array(11).fill('""').join(','),
-      ['"Diperiksa oleh,"', '""', '""', '""', '""', '""', '""', '""', `"Pandeglang, ${clean(tanggal)}"`, '""', '""'].join(','),
-      ['"Akuntansi SPPG"', '""', '""', '""', '""', '""', '""', '""', '"Mengetahui, Ketua SPPG"', '""', '""'].join(','),
-      Array(11).fill('""').join(','),
-      [`"${clean(resolvedSigners.accounting || '____________________')}"`, '""', '""', '""', '""', '""', '""', '""', `"${clean(resolvedSigners.chair || '____________________')}"`, '""', '""'].join(',')
-    ].join('\r\n');
+    const csv = '\uFEFF' + [`"LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2"`, `"Dicetak: ${clean(tanggal)} | ${clean(jam)} WIB | Kertas: ${clean(cfg.paperLabel)} (${clean(cfg.orientation)}) | Total: ${counts.total}"`, ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jadwal Masuk', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Keterangan'].map(h => `"${clean(h)}"`).join(','), ...items.map(it => [it.no, it.nama, it.email, it.div, it.jadwal, it.masuk, it.pulang, it.durasi, (typeof it.foto === 'string' && it.foto.startsWith('data:image/')) ? 'Terlampir (3:4)' : it.foto, it.areaGps, it.keterangan].map(c => `"${clean(c)}"`).join(',')), '', `"Diperiksa oleh: Akuntansi SPPG","","","","","","","","","Pandeglang, ${clean(tanggal)}"`, `"${clean(resolvedSigners.accounting)}","","","","","","","","","${clean(resolvedSigners.chair)}"`].join('\r\n');
     downloadBlob(csv, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.csv`, 'text/csv;charset=utf-8;');
     showToast(`CSV (${cfg.paperLabel}) berhasil diunduh.`, "success");
   }
-
   function exportExcelXLS(cfg = getExportPaperConfig(), rows = buildRows(), signers = null) {
-    const items = getPdfLikeExportRows(rows);
-    const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows);
-    const resolvedSigners = getResolvedSigners(getUsers(), signers);
-    const accNameXls = String(resolvedSigners.accounting || '').trim();
-    const chairNameXls = String(resolvedSigners.chair || '').trim();
-    const sigLineStyle = 'border-top:1px solid #000000;padding-top:4px;display:inline-block;width:170px;min-height:18px;';
-    const headers = ['No', 'Nama Relawan', 'E-mail', 'Divisi / Shift', 'Jadwal Masuk', 'Masuk', 'Pulang', 'Durasi', 'Foto 3:4', 'Area & GPS', 'Keterangan'];
-    const rowsHtml = items.map(it => {
-      const fotoHtml = formatExcelPhotoCell(it.foto);
-      const divHtml = escapeHtml(it.div).replace(/\n/g, '<br>');
-      const jadwalHtml = escapeHtml(it.jadwal).replace(/\n/g, '<br>');
-      const areaHtml = escapeHtml(it.areaGps).replace(/\n/g, '<br>');
-      return `<tr style="height:60px;background:#ffffff;">
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;font-weight:700;">${escapeHtml(it.no)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:left;vertical-align:middle;color:#000000;font-weight:700;">${escapeHtml(it.nama)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:left;vertical-align:middle;color:#000000;">${escapeHtml(it.email)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${divHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${jadwalHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;mso-number-format:'\\@';">${escapeHtml(it.masuk)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;mso-number-format:'\\@';">${escapeHtml(it.pulang)}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;mso-number-format:'\\@';">${escapeHtml(it.durasi)}</td>
-        <td style="border:1px solid #000000;padding:4px;text-align:center;vertical-align:middle;color:#000000;">${fotoHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${areaHtml}</td>
-        <td style="border:1px solid #000000;padding:5px;text-align:center;vertical-align:middle;color:#000000;">${escapeHtml(it.keterangan)}</td>
-      </tr>`;
-    }).join('');
-
-    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="UTF-8"><style>@page { size: ${cfg.wMm}mm ${cfg.hMm}mm; margin: 12mm; } body, table { font-family: Arial, sans-serif; color: #000000; background: #ffffff; }</style></head><body>
-      <table style="border-collapse:collapse;width:100%;font-family:Arial,sans-serif;font-size:10pt;color:#000000;background:#ffffff;">
-        <tr><td colspan="11" style="border:1px solid #000000;padding:8px 10px;font-size:12pt;font-weight:700;text-align:left;">LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</td></tr>
-        <tr><td colspan="11" style="border:1px solid #000000;padding:6px 10px;font-size:9pt;text-align:left;">Dicetak: ${escapeHtml(tanggal)} | ${escapeHtml(jam)} WIB &nbsp;|&nbsp; Kertas: ${escapeHtml(cfg.paperLabel)} (${escapeHtml(cfg.orientation)}) &nbsp;|&nbsp; Total Database: ${counts.total} &nbsp;|&nbsp; Tepat Waktu: ${counts.ok} &nbsp;|&nbsp; Terlambat: ${counts.late} &nbsp;|&nbsp; Belum Hadir: ${counts.wait}</td></tr>
-        <tr>${headers.map(h => `<th style="border:1px solid #000000;padding:7px 5px;font-size:9.5pt;font-weight:700;text-align:center;vertical-align:middle;background:#ffffff;color:#000000;">${escapeHtml(h)}</th>`).join('')}</tr>
-        ${rowsHtml}
-        <tr><td colspan="11" style="height:20px;border:none;"></td></tr>
-        <tr>
-          <td colspan="3" style="border:none;text-align:center;font-size:9.5pt;padding-top:8px;">Diperiksa oleh,<br><strong>Akuntansi SPPG</strong></td>
-          <td colspan="5" style="border:none;"></td>
-          <td colspan="3" style="border:none;text-align:center;font-size:9.5pt;padding-top:8px;">Pandeglang, ${escapeHtml(tanggal)}<br><strong>Mengetahui, Ketua SPPG</strong></td>
-        </tr>
-        <tr><td colspan="11" style="height:52px;border:none;"></td></tr>
-        <tr>
-          <td colspan="3" style="border:none;text-align:center;font-size:9.5pt;font-weight:700;"><span style="${sigLineStyle}">${escapeHtml(accNameXls)}</span></td>
-          <td colspan="5" style="border:none;"></td>
-          <td colspan="3" style="border:none;text-align:center;font-size:9.5pt;font-weight:700;"><span style="${sigLineStyle}">${escapeHtml(chairNameXls)}</span></td>
-        </tr>
-      </table></body></html>`;
-    downloadBlob(html, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel');
-    showToast(`XLS polos (${cfg.paperLabel}) berhasil diunduh.`, "success");
+    const items = getPdfLikeExportRows(rows), { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows), resolvedSigners = getResolvedSigners(getUsers(), signers), { weights } = getDynamicColumnWeights(rows);
+    const colgroup = weights.map(w => `<col style="width:${w.toFixed(1)}%;">`).join('');
+    const body = items.map(it => `<tr style="height:56pt;"><td>${it.no}</td><td style="text-align:left;font-weight:700;">${escapeHtml(it.nama)}</td><td style="text-align:left;">${escapeHtml(it.email)}</td><td style="text-align:center;">${escapeHtml(it.div).replace(/\n/g, '<br>')}</td><td style="text-align:center;">${escapeHtml(it.jadwal).replace(/\n/g, '<br>')}</td><td>${escapeHtml(it.masuk)}</td><td>${escapeHtml(it.pulang)}</td><td>${escapeHtml(it.durasi)}</td><td style="text-align:center;">${formatExcelPhotoCell(it.foto)}</td><td style="text-align:center;">${escapeHtml(it.areaGps).replace(/\n/g, '<br>')}</td><td style="text-align:center;">${escapeHtml(it.keterangan).replace(/\n/g, '<br>')}</td></tr>`).join('');
+    const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel"><head><meta charset="utf-8"><style>@page{size:${cfg.wMm}mm ${cfg.hMm}mm;margin:8mm;}body{font-family:Segoe UI,Arial,sans-serif;font-size:8.5pt;color:#000;}table{border-collapse:collapse;width:100%;table-layout:fixed;}th,td{border:0.5pt solid #000;padding:4px;text-align:center;vertical-align:middle;word-wrap:break-word;}th{font-weight:700;}table.sig-table td{border:none;padding:4px 8px;vertical-align:top;}</style></head><body><table><colgroup>${colgroup}</colgroup><tr><th colspan="11" style="font-size:11pt;padding:8px;text-align:left;">LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2</th></tr><tr><td colspan="11" style="padding:5px;text-align:left;">Dicetak: ${escapeHtml(tanggal)} | ${escapeHtml(jam)} WIB &bull; Kertas: ${escapeHtml(cfg.paperLabel)} (${cfg.orientation}) &bull; Total: ${counts.total}</td></tr><tr><th>No</th><th>Nama Relawan</th><th>E-mail</th><th>Divisi / Shift</th><th>Jadwal Masuk</th><th>Masuk</th><th>Pulang</th><th>Durasi</th><th>Foto 3:4</th><th>Area &amp; GPS</th><th>Keterangan</th></tr>${body}</table><br><table class="sig-table"><tr><td style="width:24%;text-align:center;">Diperiksa oleh,<br><strong>Akuntansi SPPG</strong><br><br><br><div style="border-top:1px solid #000;padding-top:3px;font-weight:700;">${escapeHtml(resolvedSigners.accounting)}</div></td><td style="width:52%;"></td><td style="width:24%;text-align:center;">Pandeglang, ${escapeHtml(tanggal)}<br><strong>Mengetahui, Ketua SPPG</strong><br><br><br><div style="border-top:1px solid #000;padding-top:3px;font-weight:700;">${escapeHtml(resolvedSigners.chair)}</div></td></tr></table></body></html>`;
+    downloadBlob(html, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel;charset=utf-8');
+    showToast(`Excel .XLS polos (${cfg.paperLabel}) berhasil diunduh.`, "success");
+  }
+  function downloadBlob(content, filename, mime) {
+    const blob = content instanceof Blob ? content : new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement('a');
+    a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
-  function downloadBlob(data, name, type) {
-    const blob = data instanceof Blob ? data : new Blob([data], { type }), url = URL.createObjectURL(blob), a = document.createElement('a');
-    a.href = url; a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-  }
-
-  (async function init() {
+  async function restoreSessionOnLoad() {
     const session = getSession();
-    if (session?.role === "admin") {
-      isAdminAuthenticated = true; currentUserId = null; editingUserId = null; setContainerMode(false);
-      $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
-      toggleOrderSlotsPanel(false); syncOrderSlots12UI(); renderAdminTable();
-      await withLoading(() => pullFromCloud(false, { bypassCooldown: true }), "Memuat Dashboard Admin...", "Menyinkronkan data terbaru");
-    } else if (session?.role === "user" && session?.userId) {
-      isAdminAuthenticated = false; currentUserId = session.userId;
-      if (getUsers().find(u => u.id === currentUserId)) renderUserDashboard();
-      await withLoading(() => pullFromCloud(false, { bypassCooldown: true }), "Memuat Akun Relawan...", "Menyinkronkan status absensi");
-      if (!currentUserId || !getUsers().find(u => u.id === currentUserId)) logout();
-      else renderUserDashboard();
-    } else {
-      setContainerMode(true); setAuthPage(0);
-      await withLoading(() => pullFromCloud(false, { bypassCooldown: true }), "Memuat Portal Absensi...", "Menghubungkan ke database");
-    }
-    startCloudPolling();
-  })();
+    if (!session) { setContainerMode(true); setAuthPage(0); sanitizeAndMaskAdminPin(); hideLoading(true); return; }
+    showLoading("Memulihkan Sesi...", "Menyinkronkan data dengan database");
+    const safetyHide = setTimeout(() => hideLoading(true), CLOUD_FETCH_TIMEOUT_MS + 1500);
+    try {
+      await pullFromCloud(false, { bypassCooldown: true });
+      DIVISION_SCHEDULES = loadDivisionSchedules();
+      if (session.role === "admin") {
+        isAdminAuthenticated = true; currentUserId = null; editingUserId = null;
+        closeAdminNavMenu(); setContainerMode(false);
+        $('authSection').classList.add('hidden'); $('userDashboard').classList.add('hidden'); $('adminDashboard').classList.remove('hidden');
+        toggleOrderSlotsPanel(false); syncOrderSlots12UI(); renderAdminTable(); return;
+      }
+      if (session.role === "user" && session.userId) {
+        const users = getUsers(); syncSecurityShifts(users);
+        const user = users.find(u => u.id === session.userId);
+        if (user && !getEntryBlockState(user, users).blocked) { isAdminAuthenticated = false; currentUserId = user.id; renderUserDashboard(); return; }
+      }
+      clearSession(false); setContainerMode(true); setAuthPage(0); sanitizeAndMaskAdminPin();
+    } finally { clearTimeout(safetyHide); hideLoading(true); }
+  }
+  restoreSessionOnLoad(); startCloudPolling();
 </script>
 </body>
 </html>
