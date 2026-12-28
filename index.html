@@ -158,7 +158,7 @@
     .pin-mask-wrap { position: relative; flex: 1; display: flex; align-items: center; min-width: 0; }
     .pin-mask-wrap input.pin-secret-input { position: relative; z-2; color: transparent; caret-color: #111827; -webkit-text-fill-color: transparent; background: transparent; }
     .pin-mask-wrap.is-revealed input.pin-secret-input { color: #111827; -webkit-text-fill-color: #111827; }
-    .pin-mask-overlay { position: absolute; left: 10px; right: 10px; top: 50%; transform: translateY(-50%); z-1; pointer-events: none; font-size: 15px; letter-spacing: 0.25em; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pin-mask-overlay { position: absolute; left: 10px; right: 10px; top: 50%; transform: translateY(-50%); z-index: 1; pointer-events: none; font-size: 15px; letter-spacing: 0.25em; color: #111827; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pin-mask-wrap.is-revealed .pin-mask-overlay { display: none; }
 
     .forgot-row { display: flex; justify-content: flex-end; margin: -4px 0 16px; }
@@ -313,6 +313,7 @@
     .btn-reset-timer { width: auto; display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; font-size: var(--fs-sm); border-radius: 8px; background: #d99e26; color: var(--mbg-navy); border: 1px solid #b57e12; }
     .btn-reset-timer svg { width: 16px; height: 16px; flex-shrink: 0; }
 
+    /* Tombol Print kompak & mentok ke kanan (tanpa tulisan Unduh) */
     .admin-export-footer {
       display: flex;
       justify-content: flex-end;
@@ -337,7 +338,11 @@
       flex-shrink: 0;
     }
 
-    .btn-print-only svg { width: 22px; height: 22px; display: block; }
+    .btn-print-only svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
 
     .format-picker-grid {
       display: grid;
@@ -438,6 +443,7 @@
     .modal-card { background: #fff; max-width: 440px; width: 100%; padding: 22px; border-radius: var(--radius-lg); border-top: 4px solid var(--mbg-gold); text-align: center; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.28); max-height: 92vh; overflow-y: auto; }
     .modal-card.modal-wide { max-width: 680px; }
 
+    /* Modal Cetak & Unduh transparan 60% */
     #modalExportOptions .modal-card {
       background: rgba(255, 255, 255, 0.6);
       backdrop-filter: blur(8px);
@@ -446,20 +452,21 @@
       border-top: 4px solid var(--mbg-gold);
     }
 
-    /* Modal Jadwal Divisi: background transparan 80% + tombol X di pojok kanan atas */
+    /* Modal Jadwal Divisi transparan 70% + opsi lengkap & tombol hapus (x) */
     #modalJadwalDivisi .modal-card {
-      background: rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.7);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.8);
       border-top: 4px solid var(--mbg-gold);
     }
 
     #modalJadwalDivisi .sched-row {
       position: relative;
-      display: block;
-      padding: 12px 48px 12px 12px;
-      background: rgba(255, 255, 255, 0.82);
+      grid-template-columns: 1fr auto;
+      align-items: start;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.78);
     }
 
     #modalJadwalDivisi .sched-row-body {
@@ -493,20 +500,15 @@
       grid-column: 1 / -1;
       font-size: var(--fs-xs);
       color: var(--mbg-navy-2);
-      background: rgba(238, 243, 249, 0.9);
-      border: 1px solid var(--mbg-border);
+      background: rgba(238, 243, 249, 0.85);
       border-left: 3px solid var(--mbg-navy);
       border-radius: 6px;
-      padding: 7px 10px;
-      line-height: 1.45;
+      padding: 6px 9px;
+      line-height: 1.4;
       font-variant-numeric: tabular-nums;
-      overflow-wrap: anywhere;
     }
 
-    #modalJadwalDivisi .btn-del-div-row {
-      position: absolute;
-      top: 10px;
-      right: 10px;
+    .btn-del-div-row {
       width: 30px;
       height: 30px;
       padding: 0;
@@ -522,15 +524,12 @@
       flex-shrink: 0;
     }
 
-    #modalJadwalDivisi .btn-del-div-row:hover {
+    .btn-del-div-row:hover {
       background: var(--mbg-red);
       color: #ffffff;
     }
 
     @media (max-width: 560px) {
-      #modalJadwalDivisi .sched-row {
-        padding: 12px 46px 12px 12px;
-      }
       #modalJadwalDivisi .sched-row-body {
         grid-template-columns: 1fr 1fr;
       }
@@ -910,6 +909,7 @@
         </table>
       </div>
 
+      <!-- Tombol Print SVG mentok ke kanan tanpa tulisan Unduh -->
       <div id="adminExportFooter" class="admin-export-footer">
         <button class="btn-print-only" type="button" aria-label="Print Laporan" title="Print Laporan" onclick="bukaModalExport('PDF')">
           <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -924,7 +924,7 @@
   </div>
 </div>
 
-<!-- MODAL EKSPOR / PRINT -->
+<!-- MODAL EKSPOR / PRINT (TRANSPARAN 60%, TANPA INPUT NAMA) -->
 <div id="modalExportOptions" class="modal-backdrop hidden">
   <div class="modal-card" style="text-align:left;">
     <h3 style="margin:0 0 6px; color:var(--mbg-navy); text-align:center;">Pengaturan Cetak (<span id="exportFormatLabel">PDF</span>)</h3>
@@ -1356,6 +1356,7 @@
   const getCustomDivisionCodes = () => Object.entries(DIVISION_SCHEDULES).filter(([, d]) => d?.isCustom).map(([k]) => k);
 
   function getOrderSlots12() {
+    const avail = Object.keys(DIVISION_SCHEDULES);
     try { const r = JSON.parse(safeStorageGet(ADMIN_ORDER_SLOTS_KEY, 'null') || 'null'); if (Array.isArray(r)) { const m = r.map(normalizeDivisionCode).filter(c => c && DIVISION_SCHEDULES[c]); if (m.length) return m; } } catch {}
     return DEFAULT_12_COLUMN_ORDER.filter(c => DIVISION_SCHEDULES[c]);
   }
@@ -1392,11 +1393,12 @@
   const loadDivisionSchedules = () => buildSchedulesObject(JSON.parse(safeStorageGet(DIVISION_SCHEDULES_KEY, 'null') || 'null'), getDeletedDivisions());
   let DIVISION_SCHEDULES = loadDivisionSchedules();
   const getAdminDivisionRank = code => { const n = normalizeDivisionCode(code), s = getOrderSlots12(), idx = s.indexOf(n); return idx !== -1 ? idx : s.length + (DEFAULT_DIVISION_ORDER[n] ?? 99); };
+  const getDivisionShortName = code => DIVISION_SCHEDULES[code]?.name || code;
+  const getFallbackDivisionCode = ex => Object.keys(DIVISION_SCHEDULES).find(k => k !== ex) || 'KETUA';
 
-  let currentUserId = null, isAdminAuthenticated = false;
+  let currentUserId = null, isAdminAuthenticated = false, editingUserId = null;
   let currentFacingMode = safeStorageGet('sppg_cam_facing', 'user') || 'user', currentGPS = null, currentAreaName = null, toastTimer = null;
   let authPage = 0, dragStartX = 0, dragStartY = 0, dragDeltaX = 0, isDragging = false, isHorizontalGesture = false;
-  let pendingFullFotoData = undefined, pendingAbsenPhotoData = null, loadingCount = 0, isAdminPinRevealed = false;
 
   function showToast(msg, type = 'auto', useAlertIcon = false) {
     const el = $('toast'); if (!el) return;
@@ -1526,13 +1528,13 @@
     const blob = content instanceof Blob ? content : new Blob([content], { type: mime }), url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
-  async function exportPDF(cfg, rows) {
+  async function exportPDF(cfg, rows, signers) {
     const { tanggal, jam } = getWIBParts(), counts = getExportSummaryCounts(rows);
     const text = `LAPORAN KEHADIRAN RELAWAN - SPPG PANDEGLANG MAJASARI SARUNI 2\n${tanggal} | ${jam} WIB | ${cfg.paperLabel} (${cfg.orientation})\nTotal: ${counts.total}\n\n` + rows.map(r => `${r[0]}. ${r[1]} | ${r[3].replace(/\n/g, ' ')} | Masuk: ${r[5]} | Pulang: ${r[6]}`).join('\n');
     downloadBlob(text, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.pdf`, 'application/pdf');
     showToast(`PDF (${cfg.paperLabel}) diunduh.`, "success");
   }
-  async function exportExcelXLSX(cfg, rows) {
+  async function exportExcelXLSX(cfg, rows, signers) {
     if (typeof ExcelJS === 'undefined') return;
     const wb = new ExcelJS.Workbook(), ws = wb.addWorksheet('Laporan');
     ws.addRow(['No', 'Nama', 'Email', 'Divisi', 'Jadwal', 'Masuk', 'Pulang', 'Durasi', 'Area', 'GPS', 'Keterangan']);
@@ -1540,7 +1542,7 @@
     downloadBlob(await wb.xlsx.writeBuffer(), `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     showToast(`XLSX (${cfg.paperLabel}) diunduh.`, "success");
   }
-  function exportExcelXLS(cfg, rows) {
+  function exportExcelXLS(cfg, rows, signers) {
     const body = rows.map(r => `<tr><td>${r[0]}</td><td>${escapeHtml(r[1])}</td><td>${escapeHtml(r[2])}</td><td>${escapeHtml(r[3]).replace(/\n/g, '<br>')}</td><td>${escapeHtml(r[4]).replace(/\n/g, '<br>')}</td><td>${escapeHtml(r[5])}</td><td>${escapeHtml(r[6])}</td><td>${escapeHtml(r[7])}</td><td>${escapeHtml(r[12])}</td></tr>`).join('');
     downloadBlob(`<table><tr><th>No</th><th>Nama</th><th>Email</th><th>Divisi</th><th>Jadwal</th><th>Masuk</th><th>Pulang</th><th>Durasi</th><th>Keterangan</th></tr>${body}</table>`, `laporan_kehadiran_${cfg.paperKey.toLowerCase()}.xls`, 'application/vnd.ms-excel');
     showToast(`XLS (${cfg.paperLabel}) diunduh.`, "success");
@@ -1572,6 +1574,7 @@
   const getRentang = s => { const m = parseMinutes(s); return m === null ? '-' : `${toHHMM(m - EARLY_MINUTES)} – ${toHHMM(m + LATE_TOLERANCE_MINUTES)}`; };
   const hitungStatusMasuk = (jam, start) => getWindowMinuteState(start, parseSeconds(jam) ?? getWIBParts().totalSec).mode === 'ON_TIME' ? 'Tepat Waktu' : 'Terlambat';
   const hitungDurasi = (m, p) => { const a = parseSeconds(m), b = parseSeconds(p); return (a === null || b === null) ? '00:00:00' : toHMS((b - a + 86400) % 86400); };
+  const getEntryBlockState = u => !u || u.masuk ? { blocked: false } : (() => { const w = getWindowMinuteState(getSchedule(u).start); return { blocked: w.mode === 'LOCKED', remainingSec: w.remainingSec, openTimeStr: w.openTimeStr, lateEndStr: w.lateEndStr }; })();
   const getSortedAdminUsers = users => [...users].sort((a, b) => getAdminDivisionRank(detectDivision(a)) - getAdminDivisionRank(detectDivision(b)) || String(a.nama || '').localeCompare(String(b.nama || ''), 'id'));
   const getStatusStyle = s => s === 'Terlambat' ? { row: 'row-late', badge: 'bg-late', time: 'time-late' } : s === 'Tepat Waktu' ? { row: 'row-ok', badge: 'bg-ok', time: 'time-ok' } : { row: 'row-wait', badge: 'bg-wait', time: '' };
   function saveUsers(users) { safeStorageSet(USERS_STORAGE_KEY, JSON.stringify(users)); pushUsersToCloud(users); return true; }
